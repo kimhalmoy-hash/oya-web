@@ -2,7 +2,7 @@
 'use strict';
 const {TS,PH}=PHYS;
 const $=s=>document.querySelector(s);
-const IMG=n=>`img/${n}.webp`;
+const IMG=n=>(window.OYA_IMG&&OYA_IMG[n])||`img/${n}.webp`;
 const Q=new URLSearchParams(location.search);
 const REPLAY=Q.get('replay'), FAST=Q.has('fast');
 const cv=$('#cv'), ctx=cv.getContext('2d');

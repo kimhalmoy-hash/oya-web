@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
 const wait = ms => new Promise(r=>setTimeout(r,ms));
-const IMG = n => `../img/${n}.webp`;
+const IMG = n => (window.OYA_IMG && OYA_IMG[n]) || `../img/${n}.webp`;
 function addTags(n){ try{ const k='oya2'; const s=JSON.parse(localStorage.getItem(k)||'null')||{trade:null,perk:'brodder',helmet:0,lv:{},tags:0,sound:true,music:true,seenCtrl:false}; s.tags=(s.tags||0)+n; s.story=s.story||{}; localStorage.setItem(k,JSON.stringify(s)); }catch(e){} }
 const SAVE='oya-save-v1';
 const STATS=[['s','🦺','Sikkerhet','#3fd68b'],['f','📈','Fremdrift','#5cc8ff'],['k','✅','Kvalitet','#c792ff'],['l','🤝','Lagånd','#ffc94a']];
