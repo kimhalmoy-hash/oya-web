@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b1f33">
+<title>Øya – en rotasjon på Melkøya (testversjon)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+<div id="backdrop"></div>
+<div id="stage">
+  <div id="bgA" class="bg"></div><div id="bgB" class="bg"></div>
+  <div id="vignette"></div>
+  <canvas id="fxc"></canvas>
+  <header id="hud" class="hidden">
+    <button id="btnMenu" class="iconbtn" aria-label="Meny">☰</button>
+    <div id="stats"></div>
+    <button id="btnAlbum" class="iconbtn" aria-label="Folk på øya">👥<span id="albumDot" class="dot hidden"></span></button>
+  </header>
+  <div id="place" class="hidden"><small id="placeTime"></small><b id="placeName"></b></div>
+  <main id="screen"></main>
+  <section id="dlg" class="hidden">
+    <div id="portrait"></div>
+    <div id="box">
+      <div id="who"><b id="whoName"></b><small id="whoRole"></small></div>
+      <p id="txt"></p>
+      <div id="choices"></div>
+      <div id="dlgFoot"><button id="btnHint" class="hint hidden">💡 Tips</button><button id="btnNext" class="next hidden">Neste ▸</button></div>
+    </div>
+  </section>
+  <div id="overlay" class="hidden"></div>
+  <div id="toasts"></div>
+</div>
+<script src="story.js?v=3"></script>
+<script src="game.js?v=3"></script>
+</body>
+</html>

@@ -7,7 +7,7 @@ const TAU=Math.PI*2;
 
 function parse(def){
   const rows=def.map, H=rows.length, Wd=Math.max(...rows.map(r=>r.length));
-  const W={def,w:Wd,h:H,t:[],tags:[],gold:[],cps:[],nodes:[],vents:[],gas:[],drops:[],gulls:[],drums:[],movers:[],signs:[],lamps:[],bnode:new Map(),flag:null,start:null,wind:def.wind||null,dark:!!def.dark,sea:!!def.sea};
+  const W={def,w:Wd,h:H,t:[],tags:[],gold:[],cps:[],nodes:[],vents:[],gas:[],drops:[],gulls:[],drums:[],movers:[],signs:[],lamps:[],patrols:[],planners:[],jt:[],tacos:[],docs:[],boss:null,bnode:new Map(),flag:null,start:null,wind:def.wind||null,dark:!!def.dark,sea:!!def.sea};
   for(let r=0;r<H;r++) W.t.push(rows[r].padEnd(Wd,'.').split(''));
   const at=(c,r)=>(r>=0&&r<H&&c>=0&&c<Wd)?W.t[r][c]:'#';
   let signI=0;
@@ -28,17 +28,31 @@ function parse(def){
       case 'D': { let rr=r+1; while(rr<H && !SOLID.includes(at(c,rr)) && at(c,rr)!=='=' && at(c,rr)!=='-') rr++; W.drops.push({x:cx,y0:r*TS+TS,floor:rr*TS,off:(c*37)%180}); clr(); break; }
       case 'Q': W.gulls.push({x0:cx,y0:r*TS+16,R:4*TS,P:240,off:(c*29)%240}); clr(); break;
       case 'K': { let a=c,b=c; while(!SOLID.includes(at(a-1,r)) && SOLID.includes(at(a-1,r+1))) a--; while(!SOLID.includes(at(b+1,r)) && SOLID.includes(at(b+1,r+1))) b++; const P=(b-a)>6?720:360; W.drums.push({minX:a*TS+16,maxX:b*TS+16,y:by,P,off:(c*41)%P}); clr(); break; }
+      case 'H': { let a=c,b=c; while(!SOLID.includes(at(a-1,r)) && (SOLID.includes(at(a-1,r+1))||at(a-1,r+1)==='=')) a--; while(!SOLID.includes(at(b+1,r)) && (SOLID.includes(at(b+1,r+1))||at(b+1,r+1)==='=')) b++; W.patrols.push({minX:a*TS+16,maxX:b*TS+16,y:by,P:480,off:(c*31)%480,who:W.patrols.length%2?'hms':'hvo'}); W.t[r][c]=(at(c-1,r)==='z'||at(c+1,r)==='z')?'z':'.'; break; }
+      case 'J': W.planners.push({x:cx,y:by,P:240,off:(c*13)%240}); clr(); break;
+      case 'j': W.jt.push({x:cx,y:by}); clr(); break;
+      case 'U': W.tacos.push({x:cx,y:r*TS+16}); clr(); break;
+      case 'Y': W.docs.push({c,r,x:cx,y:r*TS+16}); clr(); break;
+      case 'B': W.boss={x:cx,y:by,P:(def.boss&&def.boss.P)||96,v:(def.boss&&def.boss.v)||3.2,range:(def.boss&&def.boss.range||24)*TS}; clr(); break;
       case 'M': { let n=0; while(at(c+1+n,r)==='~'){ W.t[r][c+1+n]='.'; n++; } W.movers.push({x0:c*TS,y0:r*TS,dx:Math.max(0,n+1-3)*TS,dy:0,w:3*TS,P:(n>6?360:240),off:0}); clr(); break; }
       case 'V': { let n=0; while(at(c,r-1-n)==='|'){ W.t[r-1-n][c]='.'; n++; } W.movers.push({x0:c*TS,y0:r*TS,dx:0,dy:-n*TS,w:3*TS,P:240,off:0}); clr(); break; }
     }
   }
   for(let r=0;r<H;r++) for(let c=0;c<Wd;c++) if(W.t[r][c]==='b'){ let best=0,bd=1e9; W.nodes.forEach((n,i)=>{const d=Math.abs(n.c-c)+Math.abs(n.r-r)*0.5; if(d<bd){bd=d;best=i;}}); W.bnode.set(r*Wd+c,best); }
+  if(def.boss&&def.boss.order){ W.docs=def.boss.order.map(([c,r])=>W.docs.find(d=>d.c===c&&d.r===r)).filter(Boolean); }
   if(!W.start) W.start={x:48,y:12*TS};
   return W;
 }
-function newState(){ return {nodes:0,steamOff:new Set(),dyn:new Map()}; }
+function newState(){ return {nodes:0,steamOff:new Set(),dyn:new Map(),docs:0}; }
+function docsDone(W,st){ return W.docs.length>0 && st.docs===(1<<W.docs.length)-1; }
+function patrolPos(pt,f){ const ph=((f+pt.off)%pt.P)/pt.P; let s,face; const sm=t=>t*t*(3-2*t);
+  if(ph<0.38){ s=sm(ph/0.38); face=1; } else if(ph<0.5){ s=1; face=1; } else if(ph<0.88){ s=1-sm((ph-0.5)/0.38); face=-1; } else { s=0; face=-1; }
+  return {x:pt.minX+(pt.maxX-pt.minX)*s,face}; }
+function plannerMode(pl,f){ return ((f+pl.off)%pl.P)<pl.P/2?'skip':'back'; }
+const BOSSPAT=[0,1,0,0,1,1,0,1];
+function bossItems(W,f){ const B=W.boss; if(!B) return []; const out=[]; const life=Math.floor(B.range/B.v); const k1=Math.floor(f/B.P); for(let k=k1;k>=0&&(f-k*B.P)<life;k--){ const t=f-k*B.P; if(k<1) continue; const hi=BOSSPAT[k%BOSSPAT.length]; out.push({x:B.x-30-t*B.v,y:B.y-(hi?60:13),hi,k}); } return out; }
 function tileAt(W,c,r){ return (c<0||c>=W.w)?'#':(r<0||r>=W.h)?'.':W.t[r][c]; }
-function solid(W,st,c,r){ if(c<0||c>=W.w) return true; if(r<0||r>=W.h) return false; const ch=W.t[r][c]; if(SOLID.includes(ch)) return true; if(ch==='b') return !!(st.nodes & (1<<W.bnode.get(r*W.w+c))); return false; }
+function solid(W,st,c,r){ if(c<0||c>=W.w) return true; if(r<0||r>=W.h) return false; const ch=W.t[r][c]; if(SOLID.includes(ch)) return true; if(ch==='b') return !!(st.nodes & (1<<W.bnode.get(r*W.w+c))); if(ch==='W') return !docsDone(W,st); return false; }
 function oneway(W,st,c,r){ if(c<0||c>=W.w||r<0||r>=W.h) return false; const ch=W.t[r][c]; return ch==='='||ch==='-'||st.dyn.has(r*W.w+c); }
 function ease(f,P,off){ return (1-Math.cos(TAU*(((f+off)%P+P)%P)/P))/2; }
 function mpos(m,f){ const s=ease(f,m.P,m.off); return {x:m.x0+m.dx*s,y:m.y0+m.dy*s}; }
@@ -101,13 +115,19 @@ function step(p,inp,W,f,st){
   if(!hurt) for(const d of W.drops){ const y=dropY(d,f); if(y!==null&&ov(d.x-7,y-14,d.x+7,y)){hurt='drop';break;} }
   if(!hurt) for(const g of W.gulls){ const q=gullPos(g,f); if(ov(q.x-12,q.y-7,q.x+12,q.y+7)){hurt='gull';break;} }
   if(!hurt) for(const d of W.drums){ const x=drumX(d,f); if(ov(x-13,d.y-28,x+13,d.y)){hurt='drum';break;} }
+  if(!hurt) for(const it of bossItems(W,f)) if(ov(it.x-10,it.y-8,it.x+10,it.y+8)){hurt='action';break;}
+  if(!hurt) for(const pt of W.patrols){ const q=patrolPos(pt,f); const tc=Math.floor(p.x/TS), tr=Math.floor((p.y-4)/TS); if(tileAt(W,tc,tr)==='z' && (p.x-q.x)*q.face>0 && Math.abs(p.x-q.x)<7*TS && Math.abs(p.y-pt.y)<2.5*TS){ hurt=pt.who; break; } }
   if(hurt) ev.push({hurt});
+  else {
+    W.docs.forEach((d,i)=>{ if(!(st.docs&(1<<i)) && st.docs===(1<<i)-1 && Math.abs(d.x-p.x)<22 && d.y>p.y-50 && d.y<p.y+10){ st.docs|=1<<i; ev.push({doc:i}); } });
+    for(let i=0;i<W.planners.length;i++){ const pl=W.planners[i]; if(Math.abs(p.x-pl.x)<16 && p.y>pl.y-34 && p.y<=pl.y+2){ const m=plannerMode(pl,f); const t=m==='skip'?(W.jt[i]||W.start):W.start; p.x=t.x; p.y=t.y; p.vx=0; p.vy=0; p.mover=-1; p.ground=false; ev.push({warp:m,i}); break; } }
+  }
   W.cps.forEach((c,i)=>{ if(Math.abs(p.x-c.x)<22&&Math.abs(p.y-c.y)<40) ev.push({cp:i}); });
   if(W.flag&&p.x>W.flag.x-12&&Math.abs(p.y-W.flag.y)<3*TS) ev.push('goal');
   return ev;
 }
 function nearNode(W,st,p){ for(let i=0;i<W.nodes.length;i++){ const n=W.nodes[i]; if(!(st.nodes&(1<<i)) && Math.abs(p.x-n.x)<44 && Math.abs(p.y-n.y)<50) return i; } return -1; }
 function nearVent(W,st,p){ for(let i=0;i<W.vents.length;i++){ const v=W.vents[i]; if(!st.steamOff.has(i)&&Math.abs(p.x-(v.x+16))<52&&Math.abs(p.y-(v.y+TS))<50) return i; } return -1; }
-const api={TS,PH,parse,newState,step,solid,oneway,tileAt,mpos,steamOn,steamPhase,dropY,gullPos,drumX,windOn,windPhase,newPlayer,nearNode,nearVent,ease};
+const api={patrolPos,plannerMode,bossItems,docsDone,TS,PH,parse,newState,step,solid,oneway,tileAt,mpos,steamOn,steamPhase,dropY,gullPos,drumX,windOn,windPhase,newPlayer,nearNode,nearVent,ease};
 if(typeof module!=='undefined') module.exports=api; else root.PHYS=api;
 })(this);

@@ -1,6 +1,25 @@
 /* Øya v2 – innhold. Alle personer er oppdiktet. Firmanavn samlet i CFG. */
-const CFG={operator:'Operatøren',main:'Hovedentreprenøren',civil:'Nordbetong',version:'0.2 test'};
+const CFG={operator:'Operatøren',main:'Hovedentreprenøren',civil:'Nordbetong',version:'0.3 test'};
 const PEOPLE={
+  hmsleder:{n:'Bente',r:'HMS-leder',img:'n_hmsleder'},
+  miljo:{n:'Sindre',r:'Miljørådgiver',img:'n_miljo'},
+  kvalitet:{n:'Marit',r:'Kvalitetsingeniør',img:'n_kvalitet'},
+  brannvakt:{n:'Ole «Slukkern»',r:'Brannvakt',img:'n_brannvakt'},
+  teamlead_mek:{n:'Per Inge',r:'Team lead mekanisk',img:'n_teamlead_mek'},
+  teamlead_iso:{n:'Kristin',r:'Team lead ISO',img:'n_teamlead_iso'},
+  teamlead_el:{n:'Hanne',r:'Team lead elektro',img:'n_teamlead_el'},
+  planlegger2:{n:'Emma',r:'Planlegger (junior)',img:'n_planlegger2'},
+  direktor:{n:'Arne',r:'Prosjektdirektør',img:'n_direktor'},
+  sitemgr:{n:'Lise',r:'Site manager',img:'n_sitemgr'},
+  betong2:{n:'Tobias',r:'Betongarbeider, '+CFG.civil,img:'n_betong2'},
+  betong3:{n:'Sara',r:'Armering, '+CFG.civil,img:'n_betong3'},
+  op_drift:{n:'Jan Olav',r:'Driftsoperatør, '+CFG.operator,img:'n_op_drift'},
+  op_hms:{n:'Ingrid',r:'HMS-koordinator, '+CFG.operator,img:'n_op_hms'},
+  mcing:{n:'Julie',r:'MC-ingeniør',img:'n_mcing'},
+  feltingenior2:{n:'Erik',r:'Feltingeniør',img:'n_feltingenior2'},
+  formann_ror:{n:'Geir «Skiftnøkkel»',r:'Formann rør',img:'n_formann_ror'},
+  vakt:{n:'Roald',r:'Portvakt',img:'n_vakt'},
+
   formann_el:{n:'Bjørnar «Lynet»',r:'Formann elektro',img:'n_formann_el'},
   formann_mek:{n:'Grete',r:'Formann mekanisk',img:'n_formann_mek'},
   formann_iso:{n:'Stillas-Rune',r:'Formann ISO',img:'n_formann_iso'},
@@ -30,6 +49,10 @@ const PERKS={
   termos:{e:'☕',n:'Termos',d:'Tåler én smell per liv'}
 };
 const STORY={
+  b1:{pre:[['teamlead','Installasjonsleder Heidi vil ha et lite møte. «Lite».'],['installasjonsleder','Tre dokumenter: AT, SJA og sjekkliste. Og jeg har noen action items til deg. 😅']],
+      post:[['installasjonsleder','Alt signert! Du er god. Ta med deg en kaffe ut. ☕']]},
+  b2:{pre:[['sitemgr','Byggemøtet med Construction Manager. Det finnes bare én av ham.'],['cm','Fem A-punch må lukkes før MC. Og jeg snakker fort. Hold følge!']],
+      post:[['cm','Alle punch lukket! MC-overlevering er signert. Godt jobba i dag! 🏁'],['direktor','Prosjektdirektøren her: bra innsats! Vi ses på Dag 2. 👏']]},
   l1:{pre:[['formann','Velkommen til øya! Følg rørgata til MC-flagget. Stopp ved AT-tavlene.'],['hvo','Sikkerhet først – men du får lov å ha det gøy. 😄']],
       post:[['hvo','Sånn ja! Du ventet på dampen og stoppet ved tavlene. Sånn skal det være.']]},
   l2:{pre:[['teamlead','Kompressormodulen. Den kom sjøveien – største legoklossen i Finnmark.'],['planlegger','Du er 2 % bak planen. Bare så du vet det. 📊']],
@@ -38,6 +61,9 @@ const STORY={
       post:[['cm','Dag 1 ferdig! Sola kommer tilbake i januar – til da har vi nordlyset. 🌌']]}
 };
 const HURT={
+  hvo:['hvo','Hei hei! Sperret sone uten AT? Tilbake til tavla, venn. 😄','Tips: Vent til HVO snur ryggen til – eller gå en annen vei.'],
+  hms:['hmsleder','Stopp! Sperret område. Vi tar en runde tilbake til AT-tavla.','Tips: Se hvilken vei hun ser. Gå når ryggen er mot deg.'],
+  action:['installasjonsleder','Et nytt action item traff deg! Tilbake til start av møtet.','Tips: Lave lapper hopper du over. Høye går du under. På plankene er du trygg.'],
   steam:['hvo','Au, varmt! Vent til dampen stopper.','Tips: Damp kommer i pulser. Vent til den er borte og løp forbi.'],
   gas:['hms','Gassdetektoren piper! Gå over gassen.','Tips: Klatre opp og gå over den gule skyen.'],
   drop:['teamlead','Fallende gjenstand! Se etter rød skygge.','Tips: Den røde skyggen viser hvor ting lander. Vent til den har falt.'],
@@ -45,4 +71,12 @@ const HURT={
   drum:['formann','Kabeltrommel! Hopp over den.','Tips: Hopp når trommelen ruller mot deg – den er lav.'],
   fall:['hvo','Oi! Arvid fisker deg opp. 🎣','Tips: Ta sats og hold hopp-knappen inne for lengre hopp.']
 };
-const HELMETS=[{c:'#f4f6f8',n:'Hvit',need:0},{c:'#ff8a3d',n:'Oransje',need:60},{c:'#3d8bff',n:'Blå',need:120},{c:'#ffc94a',n:'Gull',need:'stars9'}];
+const BOSSLINE={
+  installasjonsleder:['AT – signert! ✍️','SJA – signert! To igjen… nei, én!','Sjekklista! Alt signert!'],
+  cm:['A-punch 1 lukket!','A-punch 2 – bra!','Halvveis! Jeg har flere action items…','Nesten! Én igjen!','Alle lukket! MC kan signeres!']
+};
+const PLANLINE={skip:[['planlegger','Planendring: du er foran planen! Snarvei! ⏩'],['planlegger2','Materiellet kom tidlig! Hopp rett videre. ⏩']],
+  back:[['planlegger','Ny revisjon av planen! Tilbake til start. ⏪ Beklager!'],['planlegger2','Øh… planen ble endret igjen. Start på nytt? ⏪']]};
+const CPLINE=['AT signert ✔','SJA gjennomgått ✔','AT var utløpt – fornyet ✔','Grønn tag sjekket ✔'];
+const TACO=['kantine','Tacofredag i kantina! 🌮 +10 tagger og ekstra termos!'];
+const HELMETS=[{c:'#f4f6f8',n:'Hvit',need:0},{c:'#ff8a3d',n:'Oransje',need:60},{c:'#3d8bff',n:'Blå',need:120},{c:'#3fd68b',n:'Grønn',need:220},{c:'#ffc94a',n:'Gull',need:'stars',n2:12}];
