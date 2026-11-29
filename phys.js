@@ -1,0 +1,113 @@
+/* Øya – deterministic platformer physics (shared by game and verifier) */
+(function(root){
+const TS=32;
+const PH={g:0.56,gRel:2.3,maxFall:12,jumpV:11.4,run:3.7,acc:0.5,dec:0.6,air:0.34,airDec:0.1,iceAcc:0.08,iceDec:0.025,gripAcc:0.3,gripDec:0.28,coyote:7,buffer:7,spring:16.5,pw:22,ph:40};
+const SOLID='#IXST';
+const TAU=Math.PI*2;
+
+function parse(def){
+  const rows=def.map, H=rows.length, Wd=Math.max(...rows.map(r=>r.length));
+  const W={def,w:Wd,h:H,t:[],tags:[],gold:[],cps:[],nodes:[],vents:[],gas:[],drops:[],gulls:[],drums:[],movers:[],signs:[],lamps:[],bnode:new Map(),flag:null,start:null,wind:def.wind||null,dark:!!def.dark,sea:!!def.sea};
+  for(let r=0;r<H;r++) W.t.push(rows[r].padEnd(Wd,'.').split(''));
+  const at=(c,r)=>(r>=0&&r<H&&c>=0&&c<Wd)?W.t[r][c]:'#';
+  let signI=0;
+  for(let r=0;r<H;r++) for(let c=0;c<Wd;c++){
+    const ch=W.t[r][c], cx=c*TS+16, by=(r+1)*TS;
+    const clr=()=>W.t[r][c]='.';
+    switch(ch){
+      case 'o': W.tags.push({x:cx,y:r*TS+16}); clr(); break;
+      case 'G': W.gold.push({x:cx,y:r*TS+16}); clr(); break;
+      case 'C': W.cps.push({x:cx,y:by}); clr(); break;
+      case 'F': W.flag={x:cx,y:by}; clr(); break;
+      case 'P': W.start={x:cx,y:by}; clr(); break;
+      case 'A': W.nodes.push({c,r,x:cx,y:by}); clr(); break;
+      case 'N': W.signs.push({x:cx,y:by,i:signI++}); clr(); break;
+      case 'l': W.lamps.push({x:cx,y:by}); clr(); break;
+      case 'g': W.gas.push({c,r,x:c*TS,y:r*TS}); clr(); break;
+      case 'S': W.vents.push({c,r,x:c*TS,y:r*TS,off:(c*53)%240}); break;
+      case 'D': { let rr=r+1; while(rr<H && !SOLID.includes(at(c,rr)) && at(c,rr)!=='=' && at(c,rr)!=='-') rr++; W.drops.push({x:cx,y0:r*TS+TS,floor:rr*TS,off:(c*37)%180}); clr(); break; }
+      case 'Q': W.gulls.push({x0:cx,y0:r*TS+16,R:4*TS,P:240,off:(c*29)%240}); clr(); break;
+      case 'K': { let a=c,b=c; while(!SOLID.includes(at(a-1,r)) && SOLID.includes(at(a-1,r+1))) a--; while(!SOLID.includes(at(b+1,r)) && SOLID.includes(at(b+1,r+1))) b++; const P=(b-a)>6?720:360; W.drums.push({minX:a*TS+16,maxX:b*TS+16,y:by,P,off:(c*41)%P}); clr(); break; }
+      case 'M': { let n=0; while(at(c+1+n,r)==='~'){ W.t[r][c+1+n]='.'; n++; } W.movers.push({x0:c*TS,y0:r*TS,dx:Math.max(0,n+1-3)*TS,dy:0,w:3*TS,P:(n>6?360:240),off:0}); clr(); break; }
+      case 'V': { let n=0; while(at(c,r-1-n)==='|'){ W.t[r-1-n][c]='.'; n++; } W.movers.push({x0:c*TS,y0:r*TS,dx:0,dy:-n*TS,w:3*TS,P:240,off:0}); clr(); break; }
+    }
+  }
+  for(let r=0;r<H;r++) for(let c=0;c<Wd;c++) if(W.t[r][c]==='b'){ let best=0,bd=1e9; W.nodes.forEach((n,i)=>{const d=Math.abs(n.c-c)+Math.abs(n.r-r)*0.5; if(d<bd){bd=d;best=i;}}); W.bnode.set(r*Wd+c,best); }
+  if(!W.start) W.start={x:48,y:12*TS};
+  return W;
+}
+function newState(){ return {nodes:0,steamOff:new Set(),dyn:new Map()}; }
+function tileAt(W,c,r){ return (c<0||c>=W.w)?'#':(r<0||r>=W.h)?'.':W.t[r][c]; }
+function solid(W,st,c,r){ if(c<0||c>=W.w) return true; if(r<0||r>=W.h) return false; const ch=W.t[r][c]; if(SOLID.includes(ch)) return true; if(ch==='b') return !!(st.nodes & (1<<W.bnode.get(r*W.w+c))); return false; }
+function oneway(W,st,c,r){ if(c<0||c>=W.w||r<0||r>=W.h) return false; const ch=W.t[r][c]; return ch==='='||ch==='-'||st.dyn.has(r*W.w+c); }
+function ease(f,P,off){ return (1-Math.cos(TAU*(((f+off)%P+P)%P)/P))/2; }
+function mpos(m,f){ const s=ease(f,m.P,m.off); return {x:m.x0+m.dx*s,y:m.y0+m.dy*s}; }
+function steamPhase(v,f){ return (f+v.off)%240; }
+function steamOn(v,f){ return steamPhase(v,f)<110; }
+function dropY(d,f){ const ph=(f+d.off)%180; if(ph<40) return null; const y=d.y0+(ph-40)*6; return y<d.floor?y:null; }
+function gullPos(g,f){ const a=TAU*((f+g.off)%g.P)/g.P; return {x:g.x0+g.R*Math.sin(a),y:g.y0+10*Math.sin(a*2),d:Math.cos(a)}; }
+function drumX(d,f){ return d.minX+(d.maxX-d.minX)*ease(f,d.P,d.off); }
+function windPhase(W,f){ return W.wind? f%W.wind.P : -1; }
+function windOn(W,f){ return !!W.wind && windPhase(W,f)<W.wind.on; }
+function newPlayer(W,cp){ const s=cp||W.start; return {x:s.x,y:s.y,vx:0,vy:0,wx:0,ground:false,groundIce:false,mover:-1,co:0,jb:0,face:1,grip:false,air:0}; }
+
+function step(p,inp,W,f,st){
+  const ev=[];
+  if(p.mover>=0){ const m=W.movers[p.mover]; const a=mpos(m,f-1), b=mpos(m,f); p.x+=b.x-a.x; p.y+=b.y-a.y; }
+  const dir=(inp.r?1:0)-(inp.l?1:0);
+  const ice=p.ground&&p.groundIce;
+  const acc=p.ground?(ice?(p.grip?PH.gripAcc:PH.iceAcc):PH.acc):PH.air;
+  const dec=p.ground?(ice?(p.grip?PH.gripDec:PH.iceDec):PH.dec):PH.airDec;
+  if(dir){ p.vx+=dir*acc; if(p.vx>PH.run) p.vx=PH.run; if(p.vx<-PH.run) p.vx=-PH.run; p.face=dir; }
+  else { if(Math.abs(p.vx)<=dec) p.vx=0; else p.vx-=Math.sign(p.vx)*dec; }
+  if(inp.jp) p.jb=PH.buffer; else if(p.jb>0) p.jb--;
+  if(p.ground) p.co=PH.coyote; else if(p.co>0) p.co--;
+  if(p.jb>0&&p.co>0){ p.vy=-PH.jumpV; p.jb=0; p.co=0; p.ground=false; p.mover=-1; ev.push('jump'); }
+  p.vy+=(p.vy<0&&!inp.j)?PH.g*PH.gRel:PH.g; if(p.vy>PH.maxFall) p.vy=PH.maxFall;
+  const wt=windOn(W,f)?W.wind.force:0; p.wx+=(wt-p.wx)*0.06;
+  // X
+  const dx=p.vx+p.wx; p.x+=dx;
+  { const t=p.y-PH.ph+1, b=p.y-1, r0=Math.floor(t/TS), r1=Math.floor(b/TS);
+    if(dx>0){ const c=Math.floor((p.x+PH.pw/2)/TS); for(let r=r0;r<=r1;r++) if(solid(W,st,c,r)){ p.x=c*TS-PH.pw/2-0.01; p.vx=Math.min(p.vx,0); break; } }
+    else if(dx<0){ const c=Math.floor((p.x-PH.pw/2)/TS); for(let r=r0;r<=r1;r++) if(solid(W,st,c,r)){ p.x=(c+1)*TS+PH.pw/2+0.01; p.vx=Math.max(p.vx,0); break; } } }
+  // Y
+  const prevB=p.y, wasGround=p.ground; p.y+=p.vy; p.ground=false; p.groundIce=false; p.mover=-1;
+  const c0=Math.floor((p.x-PH.pw/2+1)/TS), c1=Math.floor((p.x+PH.pw/2-1)/TS);
+  if(p.vy>=0){
+    let land=null, lt=null;
+    for(let r=Math.floor((prevB-0.5)/TS); r<=Math.floor(p.y/TS) && land===null; r++){
+      if(r*TS < prevB-0.5) continue;
+      for(let c=c0;c<=c1;c++){ if(solid(W,st,c,r)||oneway(W,st,c,r)){ land=r; lt=tileAt(W,c,r); if(lt==='T') break; } }
+    }
+    let mv=-1, my=null;
+    W.movers.forEach((m,i)=>{ const a=mpos(m,f), q=mpos(m,f-1); if(p.x+PH.pw/2>a.x+2 && p.x-PH.pw/2<a.x+m.w-2 && prevB<=Math.max(a.y,q.y)+1 && p.y>=a.y){ if(my===null||a.y<my){my=a.y;mv=i;} } });
+    if(land!==null && (my===null || land*TS<=my)){
+      p.y=land*TS;
+      if(lt==='T'){ p.vy=-PH.spring; ev.push('spring'); }
+      else { if(p.vy>5) ev.push('land'); p.vy=0; p.ground=true; let ice2=false; for(let c=c0;c<=c1;c++) if(tileAt(W,c,land)==='I') ice2=true; p.groundIce=ice2; }
+    } else if(my!==null){ p.y=my; if(p.vy>5) ev.push('land'); p.vy=0; p.ground=true; p.mover=mv; }
+  } else {
+    const r=Math.floor((p.y-PH.ph)/TS);
+    for(let c=c0;c<=c1;c++) if(solid(W,st,c,r)){ p.y=(r+1)*TS+PH.ph; p.vy=0; if(tileAt(W,c,r)==='X') ev.push({bump:[c,r]}); break; }
+  }
+  p.air=p.ground?0:p.air+1;
+  // hazards
+  const L=p.x-8,R=p.x+8,T=p.y-34,B=p.y-3;
+  const ov=(l,t,r,b)=>R>l&&L<r&&B>t&&T<b;
+  let hurt=null;
+  if(p.y>W.h*TS+48) hurt='fall';
+  if(!hurt) for(let i=0;i<W.vents.length;i++){ const v=W.vents[i]; if(!st.steamOff.has(i)&&steamOn(v,f)&&ov(v.x+5,v.y-3*TS+6,v.x+TS-5,v.y)){hurt='steam';break;} }
+  if(!hurt) for(const g of W.gas) if(ov(g.x+4,g.y+4,g.x+TS-4,g.y+TS-4)){hurt='gas';break;}
+  if(!hurt) for(const d of W.drops){ const y=dropY(d,f); if(y!==null&&ov(d.x-7,y-14,d.x+7,y)){hurt='drop';break;} }
+  if(!hurt) for(const g of W.gulls){ const q=gullPos(g,f); if(ov(q.x-12,q.y-7,q.x+12,q.y+7)){hurt='gull';break;} }
+  if(!hurt) for(const d of W.drums){ const x=drumX(d,f); if(ov(x-13,d.y-28,x+13,d.y)){hurt='drum';break;} }
+  if(hurt) ev.push({hurt});
+  W.cps.forEach((c,i)=>{ if(Math.abs(p.x-c.x)<22&&Math.abs(p.y-c.y)<40) ev.push({cp:i}); });
+  if(W.flag&&p.x>W.flag.x-12&&Math.abs(p.y-W.flag.y)<3*TS) ev.push('goal');
+  return ev;
+}
+function nearNode(W,st,p){ for(let i=0;i<W.nodes.length;i++){ const n=W.nodes[i]; if(!(st.nodes&(1<<i)) && Math.abs(p.x-n.x)<44 && Math.abs(p.y-n.y)<50) return i; } return -1; }
+function nearVent(W,st,p){ for(let i=0;i<W.vents.length;i++){ const v=W.vents[i]; if(!st.steamOff.has(i)&&Math.abs(p.x-(v.x+16))<52&&Math.abs(p.y-(v.y+TS))<50) return i; } return -1; }
+const api={TS,PH,parse,newState,step,solid,oneway,tileAt,mpos,steamOn,steamPhase,dropY,gullPos,drumX,windOn,windPhase,newPlayer,nearNode,nearVent,ease};
+if(typeof module!=='undefined') module.exports=api; else root.PHYS=api;
+})(this);
