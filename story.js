@@ -1,5 +1,5 @@
 /* Øya v2 – innhold. Alle personer er oppdiktet. Firmanavn samlet i CFG. */
-const CFG={operator:'Operatøren',main:'Hovedentreprenøren',civil:'Nordbetong',version:'0.3 test'};
+const CFG={operator:'Operatøren',main:'Hovedentreprenøren',civil:'Nordbetong',version:'1.0'};
 const PEOPLE={
   hmsleder:{n:'Bente',r:'HMS-leder',img:'n_hmsleder'},
   miljo:{n:'Sindre',r:'Miljørådgiver',img:'n_miljo'},

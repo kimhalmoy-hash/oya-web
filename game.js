@@ -378,7 +378,8 @@ function title(){
    <button class="mode" id="mRun"><span class="me">🚌</span><b>Rekk bussen!</b><small>Ny bane hver gang</small></button>
   </div>
   <div class="tbar"><span>🏷️ ${save.tags} tagger</span><span>⭐ ${totalStars()}/${LEVELS.length*3}</span>${save.trade?`<button class="sbtn" id="bTrade">${TRADES[save.trade].icon} ${TRADES[save.trade].name} · bytt</button>`:''}<button class="sbtn" id="bSnd">${save.sound?'🔊':'🔇'}</button></div>
-  <div class="note">Testversjon ${CFG.version} · fiktive personer · ikke publisert</div></div></div>`);
+  <div class="note">Versjon ${CFG.version} · HENDTAS · fiktive personer og firma · uoffisielt, ikke et Aibel-produkt<br><a href="#" id="bPriv">Personvern</a>${window.OyaAds&&OyaAds.native()?' · <a href="#" id="bPrivOpt">Personvernvalg</a>':''}</div></div></div>`);
+  on('#bPriv',e=>{ e.preventDefault(); window.OyaAds&&OyaAds.openPrivacy(); }); on('#bPrivOpt',async e=>{ e.preventDefault(); const ok=await OyaAds.privacyOptions(); if(!ok) floaterUI($('#bPrivOpt'),'Ingen valg å endre her'); });
   const need=(fn)=>()=>{ ac(); save.trade?fn():tradeSelect(fn); };
   on('#mPlat',need(worldMap)); on('#mRun',need(runIntro)); on('#mStory',()=>{ location.href='historie/'; }); on('#mArc',()=>{ location.href='historie/?arcade'; });
   on('#bTrade',()=>tradeSelect(title)); on('#bSnd',()=>{ save.sound=!save.sound; persist(); title(); });
@@ -431,8 +432,8 @@ function runFail(){ G.done=-1; G.paused=true; music(false); SFX.hurt(); ['#touch
   const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>Bussen gikk! 🚌💨</h3>${say([['vakt','Neste buss går om 45 minutter. Kaffe i vaktbua?']])}<div class="row"><button class="btn sec" id="fM">◀ Meny</button><button class="btn" id="fA">↻ Prøv igjen</button></div></div>`; $('#ui').appendChild(box); on('#fM',title); on('#fA',startRun); }
 function finishRun(){ const W=G.W; G.paused=true; ['#touch','#wind'].forEach(s=>$(s).classList.add('hidden')); hideBubble();
   const left=Math.max(0,G.L.time-Math.floor(G.f/60)); const tg=G.tagsGot.size+G.bonus; const stars=left>=25?3:left>=12?2:1; save.tags+=tg; const b=save.run||{}; if(b.tags==null||tg>b.tags) save.run={tags:tg,left}; persist();
-  const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>Du rakk bussen! 🚌</h3><div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}" style="animation-delay:${0.2+i*0.3}s">⭐</span>`).join('')}</div><div class="res"><div>⏱ ${left}s<small>igjen</small></div><div>🏷️ ${tg}<small>tagger</small></div><div>${G.deaths}<small>smell</small></div></div>${say([['vakt',left>=25?'Første mann på bussen! Du får vindusplass. 😎':'Puh! Rett før dørene lukket seg.']])}<div class="row"><button class="btn sec" id="fM">◀ Meny</button><button class="btn" id="fA">↻ Ny bane</button></div></div>`;
-  $('#ui').appendChild(box); for(let i=1;i<=stars;i++) setTimeout(SFX.star,250+i*300); on('#fM',title); on('#fA',startRun); }
+  const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>Du rakk bussen! 🚌</h3><div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}" style="animation-delay:${0.2+i*0.3}s">⭐</span>`).join('')}</div><div class="res"><div>⏱ ${left}s<small>igjen</small></div><div>🏷️ ${tg}<small>tagger</small></div><div>${G.deaths}<small>smell</small></div></div>${say([['vakt',left>=25?'Første mann på bussen! Du får vindusplass. 😎':'Puh! Rett før dørene lukket seg.']])}<div class="row"><button class="btn sec" id="fM">◀ Meny</button><button class="btn" id="fA">↻ Ny bane</button></div>${adBtn(tg)}</div>`;
+  $('#ui').appendChild(box); for(let i=1;i<=stars;i++) setTimeout(SFX.star,250+i*300); wireAd(tg); on('#fM',title); on('#fA',startRun); }
 function say(lines){ return lines.map(([w,t],i)=>{ const p=PEOPLE[w==='formann'?TR().formann:w]; return `<div class="say" style="animation-delay:${i*0.25}s"><img src="${IMG(p.img)}" alt=""><div><b>${p.n} · ${p.r}</b><span>${t}</span></div></div>`; }).join(''); }
 function preLevel(i){
   const L=LEVELS[i];
@@ -457,6 +458,9 @@ function togglePause(){ if(!G||G.done||REPLAY) return; if(G.paused){ const m=$('
 }
 $('#hPause').onclick=()=>{ SFX.tap(); togglePause(); };
 addEventListener('blur',()=>{ if(G&&!G.paused&&!G.done&&!REPLAY) togglePause(); });
+function adBtn(base,where){ if(!(window.OyaAds&&OyaAds.available())||base<=0) return ''; return `<div class="row"><button class="btn gold" id="rAd">🎬 Doble taggene (+${base}) – se reklame</button></div>`; }
+function wireAd(base,refresh){ on('#rAd',async()=>{ const b=$('#rAd'); if(!b||b.disabled) return; b.disabled=true; b.textContent='Laster reklame …'; const ok=await OyaAds.rewarded();
+  if(ok){ save.tags+=base; persist(); b.textContent=`✔ +${base} tagger!`; SFX.star(); refresh&&refresh(); } else { b.textContent='Ingen reklame akkurat nå'; } }); }
 function finishLevel(){
   if(G.mode==='run') return finishRun();
   const W=G.W, L=G.L; G.paused=true; ['#touch','#wind'].forEach(s=>$(s).classList.add('hidden')); hideBubble();
@@ -473,11 +477,11 @@ function finishLevel(){
   ${G.bonus?`<div class="sub">+${G.bonus} bonustagger fra ${TR().fag.toLowerCase()}-jobb</div>`:''}
   ${say(STORY[L.id].post)}
   ${unlocked.map(h=>`<div class="sub" style="color:var(--gold)">Ny hjelm låst opp: ${h.n}! 🎉</div>`).join('')}
-  ${last?`<div class="sub" style="color:var(--green)">Dag 1 fullført! Dag 2 (med Prosjektdirektøren) kommer i neste testversjon.</div>`:''}
-  <div class="row"><button class="btn sec" id="rAgain">↻ Igjen</button><button class="btn sec" id="rMap">🗺 Kart</button>${last?'':`<button class="btn" id="rNext">Neste ▶</button>`}</div></div>`;
+  ${last?`<div class="sub" style="color:var(--green)">Dag 1 fullført! Dag 2 (med Prosjektdirektøren) kommer i en senere oppdatering.</div>`:''}
+  <div class="row"><button class="btn sec" id="rAgain">↻ Igjen</button><button class="btn sec" id="rMap">🗺 Kart</button>${last?'':`<button class="btn" id="rNext">Neste ▶</button>`}</div>${adBtn(tagN+G.bonus)}</div>`;
   $('#ui').appendChild(box);
   s.forEach((o,i)=>{ if(o) setTimeout(SFX.star,250+i*300); });
-  on('#rAgain',()=>startLevel(G.li)); on('#rMap',worldMap); on('#rNext',()=>preLevel(G.li+1));
+  wireAd(tagN+G.bonus); on('#rAgain',()=>startLevel(G.li)); on('#rMap',worldMap); on('#rNext',()=>preLevel(G.li+1));
 }
 /* ---------- boot ---------- */
 if(REPLAY){ save.trade=Q.get('trade')||save.trade||'el'; save.seenCtrl=true; const i=LEVELS.findIndex(l=>l.id===REPLAY); window.__replay={result:'running'}; startLevel(Math.max(0,i)); }

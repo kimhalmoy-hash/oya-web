@@ -179,7 +179,7 @@ function title(){
   ${has?`<button class="big" id="bCont">Fortsett – ${TRADES[store.progress.trade].fag}</button><button class="big alt" id="bNew">Ny dag</button>`:`<button class="big" id="bNew">Start dagen</button>`}
   <button class="big alt" id="bAlb" style="margin-top:14px">👥 Folk på øya (${store.met.length}/${Object.keys(PEOPLE).length})</button>
   <button class="big alt" id="bMenu" style="margin-top:8px">◀ Hovedmeny</button>
-  <p class="small">Testversjon ${CFG.version} · Alle personer er oppdiktet · Laget av HENDTAS</p></div>`;
+  <p class="small">Versjon ${CFG.version} · Alle personer og firma er oppdiktet · Uoffisielt, ikke et Aibel-produkt · Laget av HENDTAS</p></div>`;
   $('#bMenu').onclick=()=>{ location.href='../'; };
   $('#bNew').onclick=()=>{ sfx.tap(); pickTrade(); };
   if(has) $('#bCont').onclick=()=>{ sfx.tap(); P=store.progress; start(P.scene); };
@@ -204,7 +204,7 @@ function summary(){
   const p=overlay(`<h3 style="text-align:center">Dag 1 ferdig! 🎉</h3><p class="lead" style="text-align:center">${P.name} · ${P.fag}</p><div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}" style="animation-delay:${i*.25}s">⭐</span>`).join('')}</div>
    ${STATS.map(([k,e,l])=>`<div class="sumrow"><span>${e} ${l}</span><span>${P.st[k]}</span></div>`).join('')}
    <div class="badges">${P.badges.map(b=>`<span>${BADGES[b].e} ${BADGES[b].n}</span>`).join('')||'<span>Ingen merker ennå</span>'}</div>
-   <p class="lead" style="text-align:center">+${earned} 🏷️ tagger til felles premiekasse (hjelmer i plattformspillet)</p><div class="locked">🔒 Dag 2 – Polarnatt og storm<br><small>Kommer i neste testversjon: værstans, arbeid i høyden og nordlys etter skift.</small></div>
+   <p class="lead" style="text-align:center">+${earned} 🏷️ tagger til felles premiekasse (hjelmer i plattformspillet)</p><div class="locked">🔒 Dag 2 – Polarnatt og storm<br><small>Kommer i en senere oppdatering: værstans, arbeid i høyden og nordlys etter skift.</small></div>
    <div class="row2"><button class="btn sec" id="sAlb">👥 Folk</button><button class="btn" id="sNew">Spill et annet fag</button></div><div class="row2"><button class="btn sec" id="sMenu">◀ Hovedmeny</button></div>`);
   p.querySelector('#sMenu').onclick=()=>{ location.href='../'; };
   setTimeout(()=>{sfx.star();confetti(90,.25);},300);
@@ -221,7 +221,7 @@ function album(back){
   p.querySelector('#aClose').onclick=()=>{ closeOverlay(); if(back) back(); };
 }
 function menu(){
-  const p=overlay(`<h3>Meny</h3><div class="menu" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><button class="btn sec" id="mRes">▶ Fortsett</button><button class="btn sec" id="mSnd">${store.sound?'🔊 Lyd på':'🔇 Lyd av'}</button><button class="btn sec" id="mAlb">👥 Folk på øya</button><button class="btn sec" id="mHome">🏠 Til start (lagres)</button></div><p class="small">Testversjon ${CFG.version}. Alle personer er oppdiktet. Ingen logoer eller ekte firmaer.</p>`);
+  const p=overlay(`<h3>Meny</h3><div class="menu" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><button class="btn sec" id="mRes">▶ Fortsett</button><button class="btn sec" id="mSnd">${store.sound?'🔊 Lyd på':'🔇 Lyd av'}</button><button class="btn sec" id="mAlb">👥 Folk på øya</button><button class="btn sec" id="mHome">🏠 Til start (lagres)</button></div><p class="small">Versjon ${CFG.version}. Alle personer er oppdiktet.</p>`);
   p.querySelector('#mRes').onclick=closeOverlay;
   p.querySelector('#mSnd').onclick=()=>{ store.sound=!store.sound; persist(); menu(); };
   p.querySelector('#mAlb').onclick=()=>album(closeOverlay);
