@@ -146,8 +146,10 @@ G.mini.muster = ()=> new Promise(res=>{
 
 
 /* ---------- arcade ---------- */
-const ARCADE=new URLSearchParams(location.search).has('arcade');
+const ARCADE=new URLSearchParams(location.search).has('arcade')||new URLSearchParams(location.search).has('belt');
+let AUTO_BELT=new URLSearchParams(location.search).has('belt');
 const ARC=[
+  {id:'belt',e:'🚌',n:'Setebeltet! (NY)',d:'Bussen hjem: slapp av – men ikke bli tatt av HVO uten belte.',run:()=>window.OyaBelt?OyaBelt.run({}):Promise.resolve(null)},
   {id:'term',e:'⚡',n:'Terminering',d:'Elektro: riktig leder i riktig klemme.',run:()=>G.mini.term()},
   {id:'meg',e:'📟',n:'Isolasjonsmåling',d:'Elektro: stopp nåla i det grønne.',run:()=>G.mini.gauge({title:'Isolasjonsmåling', lead:'Trykk «Nå!» når nåla står i det grønne feltet. Tre målinger.', label:'MΩ', speed:1.0})},
   {id:'star',e:'🔧',n:'Stjernetrekking',d:'Mek: bolter i riktig rekkefølge.',run:()=>G.mini.star()},
@@ -162,12 +164,13 @@ function arcade(){
   if(!P) P={trade:'el',name:'Du',fag:'Arcade',img:'p_elektro',formann:'formann_el',st:{s:60,f:50,k:60,l:60},badges:[],scene:0};
   s.innerHTML=`<div class="pick"><h2>🎯 Arcade</h2><p class="sub">Minispill fra fagene. Hvert spill gir tagger til felles premiekasse.</p><div id="cards" class="arc"></div><div class="row2" style="justify-content:center"><button class="btn sec" id="aBack">◀ Hovedmeny</button></div></div>`;
   ARC.forEach((a,i)=>{ const best=store.arc[a.id]||0; const b=el('button','card',`<div class="ae">${a.e}</div><div><div class="r">${'⭐'.repeat(best)}${'☆'.repeat(3-best)}</div><h3>${a.n}</h3><p>${a.d}</p></div>`); b.style.animationDelay=(i*60)+'ms';
-    b.onclick=async()=>{ sfx.tap(); s.classList.add('hidden'); let r=await a.run(); if(typeof r==='boolean') r=r?1:.5; if(typeof r!=='number') r=1; const st=r>=.95?3:r>=.65?2:1; const tags=3+st*3; store.arc[a.id]=Math.max(best,st); persist(); addTags(tags);
+    b.onclick=async()=>{ sfx.tap(); s.classList.add('hidden'); let r=await a.run(); if(r===null){ arcade(); return; } if(typeof r==='boolean') r=r?1:.5; if(typeof r!=='number') r=1; const st=r>=.95?3:r>=.65?2:1; const tags=3+st*3; store.arc[a.id]=Math.max(best,st); persist(); addTags(tags);
       const p=overlay(`<h3 style="text-align:center">${a.e} ${a.n}</h3><div class="stars">${[1,2,3].map(k=>`<span class="${k<=st?'on':''}" style="animation-delay:${k*.2}s">⭐</span>`).join('')}</div><p class="lead" style="text-align:center">+${tags} 🏷️ tagger</p><div class="row2"><button class="btn sec" id="rA">Igjen</button><button class="btn" id="rB">Flere spill</button></div>`);
       sfx.star(); confetti(50,.3);
       p.querySelector('#rA').onclick=()=>{ closeOverlay(); b.onclick(); }; p.querySelector('#rB').onclick=()=>{ closeOverlay(); arcade(); }; };
     $('#cards').appendChild(b); });
   $('#aBack').onclick=()=>{ location.href='../index.html'; };
+  if(AUTO_BELT){ AUTO_BELT=false; const c=$('#cards .card'); c&&c.onclick(); }
 }
 /* ---------- screens ---------- */
 function hideGame(){ $('#hud').classList.add('hidden'); $('#dlg').classList.add('hidden'); $('#place').classList.add('hidden'); }
