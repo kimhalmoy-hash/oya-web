@@ -167,7 +167,7 @@ function arcade(){
       sfx.star(); confetti(50,.3);
       p.querySelector('#rA').onclick=()=>{ closeOverlay(); b.onclick(); }; p.querySelector('#rB').onclick=()=>{ closeOverlay(); arcade(); }; };
     $('#cards').appendChild(b); });
-  $('#aBack').onclick=()=>{ location.href='../'; };
+  $('#aBack').onclick=()=>{ location.href='../index.html'; };
 }
 /* ---------- screens ---------- */
 function hideGame(){ $('#hud').classList.add('hidden'); $('#dlg').classList.add('hidden'); $('#place').classList.add('hidden'); }
@@ -180,7 +180,7 @@ function title(){
   <button class="big alt" id="bAlb" style="margin-top:14px">👥 Folk på øya (${store.met.length}/${Object.keys(PEOPLE).length})</button>
   <button class="big alt" id="bMenu" style="margin-top:8px">◀ Hovedmeny</button>
   <p class="small">Versjon ${CFG.version} · Alle personer og firma er oppdiktet · Uoffisielt, ikke et Aibel-produkt · Laget av HENDTAS</p></div>`;
-  $('#bMenu').onclick=()=>{ location.href='../'; };
+  $('#bMenu').onclick=()=>{ location.href='../index.html'; };
   $('#bNew').onclick=()=>{ sfx.tap(); pickTrade(); };
   if(has) $('#bCont').onclick=()=>{ sfx.tap(); P=store.progress; start(P.scene); };
   $('#bAlb').onclick=()=>{ sfx.tap(); album(); };
@@ -206,7 +206,7 @@ function summary(){
    <div class="badges">${P.badges.map(b=>`<span>${BADGES[b].e} ${BADGES[b].n}</span>`).join('')||'<span>Ingen merker ennå</span>'}</div>
    <p class="lead" style="text-align:center">+${earned} 🏷️ tagger til felles premiekasse (hjelmer i plattformspillet)</p><div class="locked">🔒 Dag 2 – Polarnatt og storm<br><small>Kommer i en senere oppdatering: værstans, arbeid i høyden og nordlys etter skift.</small></div>
    <div class="row2"><button class="btn sec" id="sAlb">👥 Folk</button><button class="btn" id="sNew">Spill et annet fag</button></div><div class="row2"><button class="btn sec" id="sMenu">◀ Hovedmeny</button></div>`);
-  p.querySelector('#sMenu').onclick=()=>{ location.href='../'; };
+  p.querySelector('#sMenu').onclick=()=>{ location.href='../index.html'; };
   setTimeout(()=>{sfx.star();confetti(90,.25);},300);
   p.querySelector('#sNew').onclick=()=>{ closeOverlay(); title(); pickTrade(); $('#screen').classList.remove('hidden'); };
   p.querySelector('#sAlb').onclick=()=>{ closeOverlay(); album(()=>summary2()); };

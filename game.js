@@ -381,7 +381,7 @@ function title(){
   <div class="note">Versjon ${CFG.version} · HENDTAS · fiktive personer og firma · uoffisielt, ikke et Aibel-produkt<br><a href="#" id="bPriv">Personvern</a>${window.OyaAds&&OyaAds.native()?' · <a href="#" id="bPrivOpt">Personvernvalg</a>':''}</div></div></div>`);
   on('#bPriv',e=>{ e.preventDefault(); window.OyaAds&&OyaAds.openPrivacy(); }); on('#bPrivOpt',async e=>{ e.preventDefault(); const ok=await OyaAds.privacyOptions(); if(!ok) floaterUI($('#bPrivOpt'),'Ingen valg å endre her'); });
   const need=(fn)=>()=>{ ac(); save.trade?fn():tradeSelect(fn); };
-  on('#mPlat',need(worldMap)); on('#mRun',need(runIntro)); on('#mStory',()=>{ location.href='historie/'; }); on('#mArc',()=>{ location.href='historie/?arcade'; });
+  on('#mPlat',need(worldMap)); on('#mRun',need(runIntro)); on('#mStory',()=>{ location.href='historie/index.html'; }); on('#mArc',()=>{ location.href='historie/index.html?arcade'; });
   on('#bTrade',()=>tradeSelect(title)); on('#bSnd',()=>{ save.sound=!save.sound; persist(); title(); });
 }
 const TW=[{tr:'el',ph:0},{tr:'mek',ph:40},{tr:'iso',ph:80}];
