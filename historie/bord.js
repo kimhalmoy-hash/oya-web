@@ -117,17 +117,17 @@ const CROWD = [
 ];
 const TELL_TXT = { steps: 'Tunge fottrinn langs køen …', vest: 'En gul vest nærmer seg …', kaffe: '☕ Noen kommer med kaffekopp langs rekka …', blokk: 'Noen med ei skriveblokk …' };
 const TELLS = ['steps', 'vest', 'kaffe', 'blokk'];
+const BACKS = ['q_back_a', 'q_back_b', 'q_back_c', 'q_back_d', 'q_back_e'];
 const PATH = [
-  { x: 38, y: 70, s: .92 }, { x: 58, y: 63, s: .8 }, { x: 42, y: 55, s: .7 },
-  { x: 60, y: 48, s: .6 }, { x: 45, y: 42, s: .52 }, { x: 57, y: 36, s: .45 },
-  { x: 48, y: 30, s: .38 }, { x: 54, y: 25, s: .32 }, { x: 50, y: 20, s: .26 },
+  { x: 64, y: 88, s: .48 }, { x: 68, y: 84, s: .36 }, { x: 71, y: 80, s: .28 },
+  { x: 73, y: 77, s: .22 },
 ];
 
 const css = `
 #bord{position:absolute;inset:0;z-index:30;overflow:hidden;touch-action:none;background:#06121f;font-family:Nunito,system-ui,sans-serif;color:#f3f7fb}
 #bord .kview{position:absolute;inset:0 0 32% 0;overflow:hidden}
-#bord .kbg{position:absolute;inset:-8px;background-size:cover;background-position:center 58%;filter:saturate(1.08) contrast(1.05)}
-#bord .kvig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,15,28,.45) 0%,rgba(5,15,28,0) 28%,rgba(5,15,28,0) 55%,rgba(8,16,30,.72) 100%)}
+#bord .kbg{position:absolute;inset:-4px;background-size:cover;background-position:center 58%;filter:saturate(1.06) contrast(1.04)}
+#bord .kvig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,15,28,.35) 0%,rgba(5,15,28,0) 22%,rgba(5,15,28,0) 62%,rgba(8,16,30,.28) 100%)}
 #bord .ksnow{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(2px 2px at 70% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 70%,#fff,transparent),radial-gradient(2px 2px at 85% 60%,#fff,transparent),radial-gradient(1px 1px at 10% 80%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 40%,#fff,transparent);animation:ksnow 9s linear infinite;opacity:.7}
 @keyframes ksnow{from{background-position:0 0,0 0,0 0,0 0,0 0,0 0}to{background-position:20px 220px,-16px 180px,12px 240px,-10px 200px,8px 160px,-14px 210px}}
 #bord.kshake .kview{animation:kshake .45s linear}
@@ -145,30 +145,29 @@ const css = `
 @keyframes kpop{50%{transform:scale(1.35)}}
 #bord .kpause{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px);z-index:13;width:44px;height:44px;border-radius:14px;background:rgba(10,24,40,.9);border:1px solid rgba(255,255,255,.22);font-size:18px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.45)}
 #bord .kline{position:absolute;inset:0;pointer-events:none;z-index:3}
-#bord .kdot{position:absolute;border-radius:50%;background-size:cover;background-position:center;border:2px solid #ffc94a;box-shadow:0 4px 12px rgba(0,0,0,.5);transform:translate(-50%,-50%);transition:left .45s,top .45s,width .45s,height .45s,opacity .35s}
-#bord .kdoor{position:absolute;left:62%;top:18%;z-index:4;pointer-events:none;transform:translateX(-50%);background:rgba(10,24,40,.88);border:1px solid #ffc94a;color:#ffc94a;font-weight:900;font-size:11px;border-radius:999px;padding:3px 8px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.45)}
-#bord .kfront{position:absolute;left:50%;bottom:6%;width:150px;margin-left:-75px;z-index:6;text-align:center;pointer-events:none;transition:transform .28s}
-#bord .kfront.passL{transform:translateX(-110px) rotate(-8deg);opacity:.3}
-#bord .kfront.passR{transform:translateX(110px) rotate(8deg);opacity:.3}
-#bord .kfront .hd{width:92px;height:92px;margin:0 auto;border-radius:50%;background-size:cover;background-position:center;border:3px solid #ffc94a;box-shadow:0 8px 20px rgba(0,0,0,.6);position:relative}
-#bord .kfront.dist .hd{border-color:#3fd68b;box-shadow:0 0 0 4px rgba(63,214,139,.35),0 8px 20px rgba(0,0,0,.6)}
-#bord .kfront.alert .hd{border-color:#ffc94a}
-#bord .kfront .emoji{position:absolute;right:-10px;top:-8px;font-size:30px;filter:drop-shadow(0 2px 4px #000);animation:kpop .4s}
-#bord .kfront .nm{margin-top:6px;font-weight:900;font-size:14px;text-shadow:0 2px 6px #000}
-#bord .kfront .nm small{display:block;font-size:11px;color:#ffc94a}
-#bord .kme{position:absolute;left:12%;bottom:4%;z-index:5;text-align:center;pointer-events:none}
-#bord .kme .hd{width:64px;height:64px;border-radius:50%;background-size:cover;border:3px solid #fff;box-shadow:0 6px 14px rgba(0,0,0,.55)}
-#bord .kme .tag{font-weight:900;font-size:11px;text-shadow:0 2px 4px #000;margin-top:3px}
-#bord .kwatch{position:absolute;left:-40%;top:42%;width:120px;margin-left:-60px;z-index:7;pointer-events:none;transition:left .7s cubic-bezier(.2,.8,.2,1);text-align:center}
-#bord .kwatch.on{left:18%}
-#bord .kwatch.look{left:28%}
-#bord .kwatch.go{left:110%}
-#bord .kwatch .hd{width:78px;height:78px;margin:0 auto;border-radius:50%;background-size:cover;border:3px solid #ff5a5a;box-shadow:0 8px 18px rgba(0,0,0,.6);position:relative}
+#bord .kdot{position:absolute;height:auto;width:auto;border:0;border-radius:0;background:none;box-shadow:none;transform:translate(-50%,-92%);filter:drop-shadow(0 8px 12px rgba(0,0,0,.5));transition:left .45s,top .45s,height .45s,opacity .35s;pointer-events:none}
+#bord .kfront{position:absolute;left:64%;bottom:0;width:38%;max-width:210px;margin-left:0;transform:translateX(-50%);z-index:6;text-align:center;pointer-events:none;transition:transform .34s ease,opacity .34s}
+#bord .kfront .bod{width:100%;height:auto;display:block;transform-origin:50% 100%;transition:filter .25s,transform .28s;filter:drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+#bord .kfront.dist .bod{filter:drop-shadow(0 0 8px rgba(63,214,139,.35)) drop-shadow(0 14px 18px rgba(0,0,0,.55))}
+#bord .kfront.alert .bod{filter:drop-shadow(0 0 14px rgba(255,201,74,.55)) drop-shadow(0 14px 18px rgba(0,0,0,.55));transform:rotate(-8deg)}
+#bord .kfront.passL{transform:translateX(-170%) rotate(-14deg);opacity:0}
+#bord .kfront.passR{transform:translateX(150%) rotate(14deg);opacity:0}
+#bord .kfront .emoji{position:absolute;right:6%;top:8%;font-size:32px;filter:drop-shadow(0 2px 4px #000);animation:kpop .4s}
+#bord .kfront .nm{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);background:rgba(10,24,40,.86);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:3px 9px;white-space:nowrap;font-weight:900;font-size:13.5px;text-shadow:none;line-height:1.15}
+#bord .kfront .nm small{display:block;font-size:10.5px;color:#ffc94a}
+#bord .kme{position:absolute;left:-12%;bottom:-10%;width:58%;max-width:300px;z-index:8;pointer-events:none;text-align:left}
+#bord .kme img{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 16px rgba(0,0,0,.45))}
+#bord .kwatch{position:absolute;left:-50%;top:36%;width:108px;margin-left:-54px;z-index:7;pointer-events:none;transition:left .7s cubic-bezier(.2,.8,.2,1);text-align:center}
+#bord .kwatch.on{left:7%}
+#bord .kwatch.look{left:15%}
+#bord .kwatch.go{left:118%}
+#bord .kwatch .hd{width:72px;height:72px;margin:0 auto;border-radius:50%;background-size:cover;border:3px solid #ff5a5a;box-shadow:0 8px 18px rgba(0,0,0,.6);position:relative;z-index:2}
 #bord .kwatch.fake .hd{border-color:#5cc8ff}
-#bord .kwatch .btag{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#0b1f33;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:2px 7px;font-size:11px;font-weight:900;white-space:nowrap}
-#bord .kwatch .eyes{position:absolute;top:20px;right:-12px;font-size:26px;display:none}
+#bord .kwatch .bd{width:78px;height:86px;margin:-10px auto 0;border-radius:36px 36px 12px 18px;background:linear-gradient(180deg,#f0c14a 0 18%,#2a4a2a 18% 28%,#e36a1a 28% 78%,#1a1a1a 78%);box-shadow:0 8px 16px rgba(0,0,0,.45)}
+#bord .kwatch .btag{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#0b1f33;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:2px 7px;font-size:11px;font-weight:900;white-space:nowrap;z-index:3}
+#bord .kwatch .eyes{position:absolute;top:20px;right:-12px;font-size:26px;display:none;z-index:3}
 #bord .kwatch.look .eyes{display:block;animation:kpop .4s}
-#bord .kwatch .cup{position:absolute;left:-8px;top:50px;font-size:26px}
+#bord .kwatch .cup{position:absolute;left:-8px;top:58px;font-size:26px;z-index:3}
 #bord .kbub{position:absolute;z-index:9;max-width:250px;background:#fff;color:#0b1f33;border-radius:14px;padding:8px 11px;font-weight:800;font-size:13.5px;line-height:1.25;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;animation:kin .25s ease}
 @keyframes kin{from{opacity:0;transform:translateY(6px) scale(.9)}}
 #bord .kwarn{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:9;background:rgba(255,90,90,.92);color:#fff;font-weight:900;border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap;animation:kin .2s ease, kblink .5s ease-in-out infinite alternate;pointer-events:none}
@@ -213,8 +212,12 @@ const css = `
 #bord .kcard .st{text-align:center;font-size:34px;letter-spacing:4px}
 #bord .lives{letter-spacing:1px}
 @media (orientation:landscape) and (max-height:520px){
+  #bord .kbg{background-position:center 72%}
   #bord .kview{inset:0 0 38% 0}#bord .kmebar{height:38%;padding-top:5px;gap:5px}
-  #bord .kfront{width:110px;margin-left:-55px}#bord .kfront .hd{width:64px;height:64px}
+  #bord .kfront{left:52%;width:17%;max-width:104px;bottom:0}
+  #bord .kfront .nm{bottom:4%;font-size:11px}
+  #bord .kme{width:26%;max-width:150px;bottom:-18%;left:-6%}
+  #bord .kdot{max-height:58px}
   #bord .kbtn b{font-size:20px}
   #bord .kcard .pn{padding:10px 14px}#bord .kcard h3{font-size:18px;margin-bottom:4px}
   #bord .kcard p{margin:3px 0;font-size:13px}#bord .kcard .how{font-size:12.5px;gap:3px 8px;margin:4px 0}
@@ -227,17 +230,17 @@ function run(opts = {}) {
     if (!document.getElementById('bordcss')) { const st = document.createElement('style'); st.id = 'bordcss'; st.textContent = css; document.head.appendChild(st); }
     const host = document.getElementById('stage') || document.body;
     const trade = opts.trade || (() => { try { return JSON.parse(localStorage.getItem('oya2') || '{}').trade; } catch (e) { return null; } })() || 'el';
-    const meImg = { el: 'p_elektro', mek: 'p_mek', iso: 'p_iso' }[trade] || 'p_elektro';
+    const meShoulder = { el: 'q_shoulder_el', mek: 'q_shoulder_mek', iso: 'q_shoulder_iso' }[trade] || 'q_shoulder_el';
     const BOSS = bosses(trade);
     const best = +(localStorage.getItem('oya-bord-best') || 0);
     const START = 14;
     const TRIP = 80;
     const R = document.createElement('div'); R.id = 'bord';
-    R.innerHTML = `<div class="kview"><div class="kbg" style="background-image:url(${IMG('bg_gate')})"></div><div class="ksnow"></div><div class="kvig"></div>
+    R.innerHTML = `<div class="kview"><div class="kbg" style="background-image:url(${IMG('bg_koe')})"></div><div class="ksnow"></div><div class="kvig"></div>
       <div class="kline" id="kLine"></div>
-      <div class="kwatch" id="kWatch"><div class="btag"></div><div class="hd"></div><div class="eyes">👀</div><div class="cup hidden">☕</div></div>
-      <div class="kme"><div class="hd" style="background-image:url(${IMG(meImg)})"></div><div class="tag">Deg</div></div>
-      <div class="kfront" id="kFront"><div class="hd"></div><div class="emoji hidden"></div><div class="nm"><b></b><small></small></div></div>
+      <div class="kwatch" id="kWatch"><div class="btag"></div><div class="hd"></div><div class="bd"></div><div class="eyes">👀</div><div class="cup hidden">☕</div></div>
+      <div class="kfront" id="kFront"><img class="bod" alt=""><div class="emoji hidden"></div><div class="nm"><b></b><small></small></div></div>
+      <div class="kme"><img alt="" src="${IMG(meShoulder)}"></div>
       </div>
       <button class="kpause" id="kPause" aria-label="Pause">⏸</button>
       <div class="khud"><div class="pill" id="kScore">🏷️ 0</div><div class="pill combo" id="kCombo">x1</div><div class="sp"></div>
@@ -253,10 +256,10 @@ function run(opts = {}) {
     const frontEl = q('#kFront'), watchEl = q('#kWatch'), lineEl = q('#kLine');
 
     function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-    function person() { const c = rnd(CROWD); return { ...c, n: c.n }; }
+    function person() { const c = rnd(CROWD); return { ...c, n: c.n, back: rnd(BACKS) }; }
     let line = [];
     const pool = shuffle(CROWD);
-    for (let i = 0; i < START; i++) line.push({ ...(pool[i % pool.length]), key: 'p' + i });
+    for (let i = 0; i < START; i++) line.push({ ...(pool[i % pool.length]), key: 'p' + i, back: BACKS[i % BACKS.length] });
     let passed = [];
 
     let t = 0, score = 0, combo = 0, lives = 3, paused = true, ended = false, lock = 0;
@@ -281,7 +284,8 @@ function run(opts = {}) {
       const show = line.slice(1, 1 + PATH.length);
       lineEl.innerHTML = show.map((p, i) => {
         const pt = PATH[i];
-        return `<div class="kdot" style="left:${pt.x}%;top:${pt.y}%;width:${Math.round(54 * pt.s)}px;height:${Math.round(54 * pt.s)}px;background-image:url(${IMG(p.img)});z-index:${10 - i};opacity:${0.4 + pt.s * 0.6}"></div>`;
+        const h = Math.round(108 * pt.s);
+        return `<img class="kdot" alt="" src="${IMG(p.back || rnd(BACKS))}" style="left:${pt.x}%;top:${pt.y}%;height:${h}px;z-index:${8 - i};opacity:${0.55 + pt.s * 0.45}">`;
       }).join('');
     }
     function setFrontFace() {
@@ -291,7 +295,9 @@ function run(opts = {}) {
       frontEl.classList.remove('passL', 'passR');
       frontEl.classList.toggle('dist', front.state === 'distract');
       frontEl.classList.toggle('alert', front.state === 'alert');
-      frontEl.querySelector('.hd').style.backgroundImage = `url(${IMG(p.img)})`;
+      const bod = frontEl.querySelector('.bod');
+      const src = IMG(p.back || 'q_back_a');
+      if (bod.getAttribute('src') !== src) bod.src = src;
       const em = frontEl.querySelector('.emoji');
       if (front.state === 'distract') { em.textContent = DIST[front.typ].e; em.classList.remove('hidden'); }
       else { em.classList.add('hidden'); }
@@ -463,7 +469,7 @@ function run(opts = {}) {
         c.remove();
         if (lives <= 0) return finish();
         for (let i = 0; i < back; i++) {
-          const p = passed.pop() || { ...person(), key: 'b' + t + i };
+          const p = passed.pop() || { ...person(), key: 'b' + t + i }; if (!p.back) p.back = rnd(BACKS);
           line.unshift(p);
         }
         if (back) { newFrontState(false); setFrontFace(); drawLine(); }
