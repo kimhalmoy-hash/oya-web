@@ -129,3 +129,8 @@ canvas.wk{width:160px;height:110px}
 
 .btn.gold{background:linear-gradient(180deg,#ffe27a,#f5b82e);box-shadow:0 3px 0 #a87412;font-size:14px}.btn:disabled{opacity:.75}
 .note a{color:#ffd27a;text-decoration:underline}
+
+/* nav (1.0.3) */
+#hud{padding-left:calc(env(safe-area-inset-left) + 110px)!important}
+.maptop{padding-left:calc(env(safe-area-inset-left) + 214px)!important;flex-wrap:wrap;gap:4px 12px;justify-content:flex-end!important}
+.modal{padding-top:calc(env(safe-area-inset-top) + 62px)!important}

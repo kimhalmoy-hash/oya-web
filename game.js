@@ -147,7 +147,7 @@ function startLevel(li,runL){
   if(L.boss){ G.bossT=0; setTimeout(()=>{ if(G&&G.L===L) bubble(L.boss.who,L.signs[0][1],4200); },600); }
   $('#hud').classList.remove('hidden'); $('#hName').textContent=runL?'⏱':L.name; $('#hPlank').classList.toggle('hidden',save.trade!=='iso');
   $('#touch').classList.toggle('hidden',!isTouch()); $('#tAct').textContent=TR().icon;
-  updHud(); ui(''); hideBubble(); snapCam();
+  updHud(); ui(''); hideBubble(); snapCam(); navLevel();
   if(REPLAY){ fetch(`dev/${REPLAY}.json`).then(r=>r.json()).then(a=>{G.replay=a;}); }
   if(isTouch() && innerHeight>innerWidth){ const d=document.createElement('div'); d.className='rot'; d.textContent='📱↻ Tips: snu telefonen for større utsyn'; document.body.appendChild(d); setTimeout(()=>d.remove(),5200); }
   if(!save.seenCtrl && !REPLAY){ save.seenCtrl=true; persist(); G.paused=true; controlsHelp(()=>{G.paused=false;}); }
@@ -362,13 +362,17 @@ function frame(ts){ requestAnimationFrame(frame); if(!G){ last=ts; if(TITLE) dra
   if(G) draw(); }
 requestAnimationFrame(frame);
 /* ---------- screens ---------- */
+const NAV=window.OyaNav||{set(){},mount(){},ask(a,y){y();},state(){return{};}};
+NAV.mount(document.body);
+const LEAVE_PLAT='Vil du gå ut av banen? Fremdriften i denne banen går tapt (stjerner og hjelmer du alt har, beholder du).', LEAVE_RUN='Vil du gå ut av løpet? Bussen går uten deg, og taggene i denne runden går tapt.';
+function navLevel(){ if(!G||REPLAY) return NAV.set({}); const run=G.mode==='run'; NAV.set({compact:true, back:()=>{ run?runIntro():worldMap(); }, home:title, confirm:run?LEAVE_RUN:LEAVE_PLAT, onAsk:()=>{ if(G) G.paused=true; }, onCancel:()=>{ if(G&&!G.done&&!document.querySelector('#ui .modal')) G.paused=false; } }); }
 function ui(html){ const u=$('#ui'); u.innerHTML=html; return u; }
 function on(sel,fn){ const e=$(sel); if(e) e.onclick=(ev)=>{ SFX.tap(); fn(ev); }; }
 function stopGame(){ G=null; ['#hud','#touch','#wind'].forEach(s=>$(s).classList.add('hidden')); hideBubble(); music(false); $('#floaters').innerHTML=''; }
 function helmOk(h){ return h.need==='stars'?totalStars()>=h.n2:save.tags>=h.need; }
 let TITLE=false;
 function title(){
-  stopGame(); TITLE=true;
+  stopGame(); TITLE=true; NAV.set({});
   ui(`<div class="scr"><div class="shade" style="background:linear-gradient(180deg,rgba(5,12,24,.05),rgba(5,12,24,.25) 40%,rgba(5,12,24,.85))"></div><div class="center modes-wrap">
   <div class="logo">Øya<small>Livet på Melkøya</small></div>
   <div class="modes">
@@ -395,13 +399,13 @@ function drawTitle(t){
     drawWorker(ctx,0,0,w.tr,{run:1,t:T*3,air,vy:ph<0.22?-1:1,face:1,squash:1,blink:false},HELMETS[save.helmet||0].c); ctx.restore(); });
 }
 function tradeSelect(next){
-  TITLE=false;
+  TITLE=false; NAV.set({back:next===worldMap?worldMap:title, home:title});
   ui(`<div class="scr" style="background-image:url(${IMG('title_wide')})"><div class="shade" style="background:rgba(5,12,24,.72)"></div><div class="center"><h2 class="t">Velg fag</h2><div class="cards">${Object.entries(TRADES).map(([k,t])=>`<button class="card" data-k="${k}"><canvas class="wk" data-k="${k}" width="220" height="150"></canvas><h3>${t.name}</h3><div class="r">${t.fag}</div><p>${t.pitch}</p><div class="ab">${t.icon} ${t.abil}</div></button>`).join('')}</div></div></div>`);
   document.querySelectorAll('canvas.wk').forEach(c=>{ const g=c.getContext('2d'); let t=0; const k=c.dataset.k; const draw=()=>{ if(!c.isConnected) return; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,c.width,c.height); g.translate(110,140); g.scale(2.6,2.6); drawWorker(g,0,0,k,{run:.7,t:t+=2,air:false,vy:0,face:1,squash:1,blink:(t%200)<8},HELMETS[save.helmet||0].c); requestAnimationFrame(draw); }; draw(); });
   document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{ SFX.tap(); save.trade=b.dataset.k; persist(); (typeof next==='function'?next:worldMap)(); });
 }
 function worldMap(){
-  stopGame(); TITLE=false; const done=i=>!!(save.lv[LEVELS[i].id]&&save.lv[LEVELS[i].id].done); let next=LEVELS.findIndex((_,i)=>!done(i));
+  stopGame(); TITLE=false; NAV.set({back:title, home:title}); const done=i=>!!(save.lv[LEVELS[i].id]&&save.lv[LEVELS[i].id].done); let next=LEVELS.findIndex((_,i)=>!done(i));
   const xs=LEVELS.map(l=>l.map[0]); const mid=(Math.min(...xs)+Math.max(...xs))/2;
   let mw=Math.max(CW,CH*16/9); mw=Math.min(mw,CW/0.75); const mh=mw*9/16; let left=CW/2-mid*mw; left=Math.min(0,Math.max(CW-mw,left)); if(mw<=CW) left=(CW-mw)/2; const top=(CH-mh)/2;
   const tr=TRADES[save.trade];
@@ -409,7 +413,7 @@ function worldMap(){
   ui(`<div class="scr" style="background:#0b1b2c"><div class="map" style="background-image:url(${IMG('map_bg')});filter:blur(14px) brightness(.5);transform:scale(1.1)"></div>
   <div style="position:absolute;left:${left}px;top:${top}px;width:${mw}px;height:${mh}px;background:url(${IMG('map_bg')}) center/100% 100%;border-radius:${mw<CW?16:0}px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><polyline points="${LEVELS.map(l=>l.map[0]*100+','+l.map[1]*100).join(' ')}" fill="none" stroke="#ffc94a" vector-effect="non-scaling-stroke" style="stroke-width:4px;stroke-dasharray:8 8;opacity:.85"/></svg>${nodes}
   <div class="node lock" style="left:66%;top:40%"><div class="dot">🔒</div><div class="lbl">Dag 2: Prosjektdirektøren</div></div></div>
-  <div class="maptop"><button class="sbtn" id="bHome">◀ Meny</button><span class="d">Dag 1 · Melkøya</span><span>⭐ ${totalStars()}/${LEVELS.length*3} · 🏷️ ${save.tags}</span></div>
+  <div class="maptop"><span class="d">Dag 1 · Melkøya</span><span>⭐ ${totalStars()}/${LEVELS.length*3} · 🏷️ ${save.tags}</span></div>
   <div class="mapbar"><div class="me"><img src="${IMG(tr.img)}" alt="">${tr.name}<small style="color:var(--muted)">&nbsp;${tr.fag}</small></div>
   <div class="helm">${HELMETS.map((h,i)=>`<button data-h="${i}" class="${i===save.helmet?'sel':''} ${helmOk(h)?'':'lock'}" style="background:${h.c}" title="${h.n}${helmOk(h)?'':' – '+helmNeed(h)}">${helmOk(h)?'':'🔒'}</button>`).join('')}</div>
   <span class="sp"></span><button class="sbtn" id="bSnd">${save.sound?'🔊':'🔇'}</button><button class="sbtn" id="bMus">${save.music?'🎵':'🎵̸'}</button><button class="sbtn" id="bCtl">❔</button><button class="sbtn" id="bTr">Bytt fag</button></div></div>`);
@@ -421,7 +425,7 @@ function helmNeed(h){ return h.need==='stars'?`${h.n}: ${h.n2} stjerner`:`${h.n}
 function floaterUI(el,txt){ const r=el.getBoundingClientRect(); const d=document.createElement('div'); d.className='ft'; d.textContent='🔒 '+txt; d.style.left=(r.left+r.width/2)+'px'; d.style.top=(r.top-10)+'px'; d.style.color='#ffc94a'; d.style.fontSize='14px'; $('#floaters').appendChild(d); setTimeout(()=>d.remove(),1250); }
 /* ---- Rekk bussen! ---- */
 function runIntro(){
-  stopGame(); TITLE=false; const best=save.run||{};
+  stopGame(); TITLE=false; NAV.set({back:title, home:title}); const best=save.run||{};
   ui(`<div class="modal"><div class="panel"><h3>🚌 Rekk bussen!</h3><div class="sub">Skiftet er ferdig. Bussen til byen går om 75 sekunder.</div>${say([['sitemgr','Bussen venter ikke! Ny bane hver gang – samle tagger på veien.'],['planlegger','Og jeg står kanskje i veien med en planendring. 😇']])}
   <div class="sub">Rekord: ${best.tags!=null?`🏷️ ${best.tags} · ⏱ ${best.left}s igjen`:'ingen ennå'}</div>
   <div class="row"><button class="btn sec" id="rBack">◀ Meny</button><button class="btn" id="rGo">Løp! ▶</button></div><div class="row"><button class="btn sec" id="rBelt">🚌 NY: Setebeltet! – bussen hjem</button></div></div></div>`);
@@ -429,14 +433,14 @@ function runIntro(){
 }
 function startRun(){ const seed=(Date.now()%100000)+1; const night=Math.random()<0.5; const L={id:'run',name:'Rekk bussen!',sub:'',bg:night?'lvl3_bg':'lvl1_bg',mid:night?'quay':'rack',tint:night?'#0d1a2c':'#16324f',sea:night,map_rows:genRun(seed),signs:[],time:75,seed}; startLevel(-1,L); }
 function runFail(){ G.done=-1; G.paused=true; music(false); SFX.hurt(); ['#touch','#wind'].forEach(s=>$(s).classList.add('hidden'));
-  const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>Bussen gikk! 🚌💨</h3>${say([['vakt','Neste buss går om 45 minutter. Kaffe i vaktbua?']])}<div class="row"><button class="btn sec" id="fM">◀ Meny</button><button class="btn" id="fA">↻ Prøv igjen</button></div></div>`; $('#ui').appendChild(box); on('#fM',title); on('#fA',startRun); }
+  const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>Bussen gikk! 🚌💨</h3>${say([['vakt','Neste buss går om 45 minutter. Kaffe i vaktbua?']])}<div class="row"><button class="btn sec" id="fM">◀ Meny</button><button class="btn" id="fA">↻ Prøv igjen</button></div></div>`; $('#ui').appendChild(box); NAV.set({back:runIntro, home:title}); on('#fM',title); on('#fA',startRun); }
 function finishRun(){ const W=G.W; G.paused=true; ['#touch','#wind'].forEach(s=>$(s).classList.add('hidden')); hideBubble();
   const left=Math.max(0,G.L.time-Math.floor(G.f/60)); const tg=G.tagsGot.size+G.bonus; const stars=left>=25?3:left>=12?2:1; save.tags+=tg; const b=save.run||{}; if(b.tags==null||tg>b.tags) save.run={tags:tg,left}; persist();
   const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>Du rakk bussen! 🚌</h3><div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}" style="animation-delay:${0.2+i*0.3}s">⭐</span>`).join('')}</div><div class="res"><div>⏱ ${left}s<small>igjen</small></div><div>🏷️ ${tg}<small>tagger</small></div><div>${G.deaths}<small>smell</small></div></div>${say([['vakt',left>=25?'Første mann på bussen! Du får vindusplass. 😎':'Puh! Rett før dørene lukket seg.']])}<div class="row"><button class="btn sec" id="fM">◀ Meny</button><button class="btn" id="fA">↻ Ny bane</button></div><div class="row"><button class="btn sec" id="fB">🚌 Ta bussen hjem: Setebeltet!</button></div>${adBtn(tg)}</div>`;
-  $('#ui').appendChild(box); for(let i=1;i<=stars;i++) setTimeout(SFX.star,250+i*300); wireAd(tg); on('#fM',title); on('#fA',startRun); on('#fB',()=>{ location.href='historie/index.html?belt'; }); }
+  $('#ui').appendChild(box); NAV.set({back:runIntro, home:title}); for(let i=1;i<=stars;i++) setTimeout(SFX.star,250+i*300); wireAd(tg); on('#fM',title); on('#fA',startRun); on('#fB',()=>{ location.href='historie/index.html?belt'; }); }
 function say(lines){ return lines.map(([w,t],i)=>{ const p=PEOPLE[w==='formann'?TR().formann:w]; return `<div class="say" style="animation-delay:${i*0.25}s"><img src="${IMG(p.img)}" alt=""><div><b>${p.n} · ${p.r}</b><span>${t}</span></div></div>`; }).join(''); }
 function preLevel(i){
-  const L=LEVELS[i];
+  const L=LEVELS[i]; NAV.set({back:worldMap, home:title});
   const render=()=>{ ui(`<div class="modal"><div class="panel"><h3>${i+1}. ${L.name}</h3><div class="sub">${L.sub}</div>${say(STORY[L.id].pre)}
   <div class="sub" style="margin-top:12px">SJA: velg ekstrautstyr</div><div class="perks">${Object.entries(PERKS).map(([k,p])=>`<button class="perk ${save.perk===k?'sel':''}" data-k="${k}"><span class="e">${p.e}</span><b>${p.n}</b>${p.d}</button>`).join('')}</div>
   <div class="row"><button class="btn sec" id="bBack">Kart</button><button class="btn" id="bGo">Start ▶</button></div></div></div>`);
@@ -445,16 +449,18 @@ function preLevel(i){
   render();
 }
 function controlsHelp(done){
-  const t=TR();
+  const t=TR(); const prevNav=NAV.state(); const close=()=>{ box.remove(); NAV.set(prevNav); done&&done(); }; NAV.set({compact:prevNav.compact, back:close, backFree:true, home:prevNav.home||title, confirm:prevNav.confirm});
   const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>Slik spiller du</h3><div class="ctrl">${isTouch()?`◀ ▶ nede til venstre = gå<br>🟠 <b>HOPP</b> = hopp (hold for høyere)<br>${t.icon} = HANDLING (${t.abil.toLowerCase()})`:`<kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> = gå<br><kbd>Mellomrom</kbd> / <kbd>↑</kbd> = hopp (hold for høyere)<br><kbd>X</kbd> / <kbd>E</kbd> = ${t.icon} HANDLING (${t.abil.toLowerCase()})<br><kbd>Esc</kbd> = pause`}<br><br>🏷️ Samle grønne tagger · ⛑️ 3 gullhjelmer per bane<br>📋 AT-tavler = sjekkpunkt · 🏁 MC-flagget = mål</div><div class="row"><button class="btn" id="bOk">Skjønner! ▶</button></div></div>`;
-  $('#ui').appendChild(box); box.querySelector('#bOk').onclick=()=>{ SFX.tap(); box.remove(); done&&done(); };
+  $('#ui').appendChild(box); box.querySelector('#bOk').onclick=()=>{ SFX.tap(); close(); };
 }
-function togglePause(){ if(!G||G.done||REPLAY) return; if(G.paused){ const m=$('#pause'); if(m){ m.remove(); G.paused=false; } return; }
-  G.paused=true; const box=document.createElement('div'); box.className='modal'; box.id='pause'; box.innerHTML=`<div class="panel"><h3>Pause</h3><div class="sub">${G.L.name}</div><div class="row"><button class="btn" id="pRes">Fortsett ▶</button></div><div class="row"><button class="btn sec" id="pRe">↻ Start på nytt</button><button class="btn sec" id="pMap">🗺 Kart</button></div><div class="row"><button class="btn sec" id="pSnd">${save.sound?'🔊 Lyd på':'🔇 Lyd av'}</button><button class="btn sec" id="pMus">${save.music?'🎵 Musikk på':'Musikk av'}</button><button class="btn sec" id="pCtl">❔ Kontroller</button></div></div>`;
+function togglePause(){ if(!G||G.done||REPLAY) return; if(G.paused){ const m=$('#pause'); if(m){ m.remove(); G.paused=false; navLevel(); } return; }
+  G.paused=true; const box=document.createElement('div'); box.className='modal'; box.id='pause'; box.innerHTML=`<div class="panel"><h3>Pause</h3><div class="sub">${G.L.name}</div><div class="row"><button class="btn" id="pRes">Fortsett ▶</button></div><div class="row"><button class="btn sec" id="pRe">↻ Start på nytt</button><button class="btn sec" id="pMap">${G.mode==='run'?'◀ Rekk bussen':'🗺 Kart'}</button><button class="btn sec" id="pHome">⌂ Hovedmeny</button></div><div class="row"><button class="btn sec" id="pSnd">${save.sound?'🔊 Lyd på':'🔇 Lyd av'}</button><button class="btn sec" id="pMus">${save.music?'🎵 Musikk på':'Musikk av'}</button><button class="btn sec" id="pCtl">❔ Kontroller</button></div></div>`;
   $('#ui').appendChild(box);
-  on('#pRes',()=>{ box.remove(); G.paused=false; }); on('#pRe',()=>{ const i=G.li, run=G.mode==='run'; box.remove(); run?startRun():startLevel(i); }); on('#pMap',()=>{ G&&G.mode==='run'?title():worldMap(); });
+  const resume=()=>{ box.remove(); G.paused=false; navLevel(); };
+  NAV.set({compact:true, back:resume, backFree:true, home:title, confirm:G.mode==='run'?LEAVE_RUN:LEAVE_PLAT});
+  on('#pRes',resume); on('#pHome',()=>NAV.ask(G.mode==='run'?LEAVE_RUN:LEAVE_PLAT,title)); on('#pRe',()=>{ const i=G.li, run=G.mode==='run'; box.remove(); run?startRun():startLevel(i); }); on('#pMap',()=>{ G&&G.mode==='run'?runIntro():worldMap(); });
   on('#pSnd',()=>{ save.sound=!save.sound; persist(); $('#pSnd').textContent=save.sound?'🔊 Lyd på':'🔇 Lyd av'; }); on('#pMus',()=>{ save.music=!save.music; persist(); if(musicGain) musicGain.gain.value=save.music?.22:0; if(save.music) music(true); $('#pMus').textContent=save.music?'🎵 Musikk på':'Musikk av'; });
-  on('#pCtl',()=>{ box.remove(); controlsHelp(()=>{ G.paused=false; }); });
+  on('#pCtl',()=>{ box.remove(); navLevel(); controlsHelp(()=>{ G.paused=false; navLevel(); }); });
 }
 $('#hPause').onclick=()=>{ SFX.tap(); togglePause(); };
 addEventListener('blur',()=>{ if(G&&!G.paused&&!G.done&&!REPLAY) togglePause(); });
@@ -479,7 +485,7 @@ function finishLevel(){
   ${unlocked.map(h=>`<div class="sub" style="color:var(--gold)">Ny hjelm låst opp: ${h.n}! 🎉</div>`).join('')}
   ${last?`<div class="sub" style="color:var(--green)">Dag 1 fullført! Dag 2 (med Prosjektdirektøren) kommer i en senere oppdatering.</div>`:''}
   <div class="row"><button class="btn sec" id="rAgain">↻ Igjen</button><button class="btn sec" id="rMap">🗺 Kart</button>${last?'':`<button class="btn" id="rNext">Neste ▶</button>`}</div>${adBtn(tagN+G.bonus)}</div>`;
-  $('#ui').appendChild(box);
+  $('#ui').appendChild(box); NAV.set({back:worldMap, home:title});
   s.forEach((o,i)=>{ if(o) setTimeout(SFX.star,250+i*300); });
   wireAd(tagN+G.bonus); on('#rAgain',()=>startLevel(G.li)); on('#rMap',worldMap); on('#rNext',()=>preLevel(G.li+1));
 }

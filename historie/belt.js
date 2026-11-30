@@ -90,7 +90,8 @@ const css = `
 @keyframes blight{from{background-position:0 -130%}to{background-position:0 130%}}
 #belt .bdark{position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,rgba(0,0,0,.25),rgba(0,0,0,.92));opacity:0;transition:opacity .5s;pointer-events:none;z-index:6}
 #belt.sleep .bdark{opacity:.72}
-#belt .bhud{position:absolute;top:0;left:0;right:0;z-index:12;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 8px 6px}
+#belt .bhud{position:absolute;top:0;left:0;right:0;z-index:12;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 8px 6px calc(env(safe-area-inset-left) + 110px)}
+#belt .bhud .route{margin-left:-102px}
 #belt .pill{background:rgba(10,24,40,.86);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:5px 9px;font-weight:900;font-size:14px;white-space:nowrap}
 #belt .bx{width:38px;height:38px;border-radius:12px;background:rgba(10,24,40,.86);border:1px solid rgba(255,255,255,.14);font-size:17px;flex:none}
 #belt .route{flex:1 1 100%;min-width:0;padding:3px 9px 5px}
@@ -185,7 +186,7 @@ function run(opts = {}) {
       <div class="seat"><div class="hd"></div><div class="back"></div></div>
       <div class="fig hidden"><div class="btag"></div><div class="hd"></div><div class="bd"></div><div class="eyes">👀</div><div class="cup hidden">☕</div></div>
       <div class="bdark"></div></div>
-      <div class="bhud"><button class="bx" id="bQuit" aria-label="Avslutt">✕</button><div class="pill" id="bScore">0</div><div class="pill combo" id="bCombo">x1</div><div class="sp"></div><div class="pill lives" id="bLives">❤️❤️❤️</div>
+      <div class="bhud"><div class="pill" id="bScore">0</div><div class="pill combo" id="bCombo">x1</div><div class="sp"></div><div class="pill lives" id="bLives">❤️❤️❤️</div>
       <div class="route pill"><small><span>Melkøya</span><span>Tunnelen</span><span>Hammerfest</span></small><div class="rb"><i id="bRoute"></i></div></div></div>
       <div class="me"><div class="acts">${Object.entries(ACTS).map(([k, a]) => `<button class="act" data-a="${k}"><b>${a.e}</b>${a.n}</button>`).join('')}</div>
       <div class="ctrl"><div class="pad" id="bPad"><div class="me-hd" style="background-image:url(${IMG(meImg)})"></div><div class="strap"></div><div class="bae" id="bAe">😴</div><div class="pt" id="bPt">Hold inne<small>for å slappe av</small></div><div class="meter" id="bMeter"></div></div>
@@ -225,7 +226,9 @@ function run(opts = {}) {
     const kd = e => { if (e.repeat) return; if (e.code === 'Space') { e.preventDefault(); down(e); } else if (e.code === 'KeyB' || e.code === 'Enter' || e.code === 'ArrowUp') { e.preventDefault(); toggleBelt(); } else if (/Digit[1-4]/.test(e.code)) setAct(Object.keys(ACTS)[+e.code.slice(5) - 1]); };
     const ku = e => { if (e.code === 'Space') up(e); };
     addEventListener('keydown', kd); addEventListener('keyup', ku);
-    q('#bQuit').addEventListener('click', () => finish(true));
+    const NAV = window.OyaNav || { set() {}, ask(a, y) { y(); } }; const toMain = () => { location.href = '../index.html'; };
+    const navPlay = () => NAV.set({ compact: true, back: () => finish(true), home: toMain, confirm: 'Vil du gå av bussen? Poengene på denne turen går tapt.',
+      onAsk: () => { paused = true; held = false; upd(); }, onCancel: () => { if (!R.querySelector('.bcard') && !ended) { paused = false; last = performance.now(); } } });
     const vis = () => { if (document.hidden && !paused && !ended) pauseCard(); }; document.addEventListener('visibilitychange', vis);
 
     // events
@@ -281,7 +284,7 @@ function run(opts = {}) {
     function pc() { const c = q('#bCombo'); c.classList.remove('bpc'); void c.offsetWidth; c.classList.add('bpc'); upd(); }
     function clearEv() { fig.className = 'fig hidden'; ghost.style.opacity = 0; seat.className = 'seat'; rein.classList.remove('on'); warn(''); ev = null; gap = lerp(3.2, 1.15, t / TRIP) + Math.random() * lerp(1.6, .8, t / TRIP); setTimeout(() => { if (!ev) bubble(''); }, 1100); }
     function card(html) { const c = document.createElement('div'); c.className = 'bcard'; c.innerHTML = `<div class="pn">${html}</div>`; R.appendChild(c); return c; }
-    function pauseCard() { paused = true; held = false; upd(); const c = card(`<h3>⏸ Pause</h3><p style="text-align:center">Bussen venter. Sjefene òg.</p><div class="brow"><button class="sec" id="pQ">Avslutt</button><button id="pG">Fortsett ▶</button></div>`); c.querySelector('#pG').onclick = () => { c.remove(); paused = false; last = performance.now(); }; c.querySelector('#pQ').onclick = () => { c.remove(); finish(true); }; }
+    function pauseCard() { paused = true; held = false; upd(); const res = () => { c.remove(); paused = false; last = performance.now(); navPlay(); }; NAV.set({ compact: true, back: res, backFree: true, home: toMain, confirm: 'Vil du gå av bussen? Poengene på denne turen går tapt.' }); const c = card(`<h3>⏸ Pause</h3><p style="text-align:center">Bussen venter. Sjefene òg.</p><div class="brow"><button class="sec" id="pQ">Avslutt</button><button id="pG">Fortsett ▶</button></div>`); c.querySelector('#pG').onclick = res; c.querySelector('#pQ').onclick = () => { c.remove(); finish(true); }; }
 
     function tick(now) {
       raf = requestAnimationFrame(tick); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (paused || ended) return;
@@ -316,7 +319,7 @@ function run(opts = {}) {
       const c = card(`<h3>${title}</h3><div class="st">${[1, 2, 3].map(i => i <= stars ? '⭐' : '☆').join('')}</div><p style="text-align:center">${lead}</p>
         <div class="res"><div>${sc}<small>poeng${nb ? ' · rekord!' : ''}</small></div><div>${stats.dodge}<small>klarert</small></div><div>${stats.cool}<small>iskald</small></div><div>${stats.caught}<small>RUH</small></div></div>
         <p style="text-align:center;font-size:12.5px;color:#a9bccd">PS: I virkeligheten bruker vi beltet hele turen – også når ingen ser. 🦺</p><div class="brow"><button id="cEnd">Videre ▶</button></div>`);
-      c.querySelector('#cEnd').onclick = done;
+      NAV.set({ back: done, home: toMain }); c.querySelector('#cEnd').onclick = done;
     }
     const resolve_ = resolvePromise;
     // intro
@@ -324,7 +327,8 @@ function run(opts = {}) {
     const intro = card(`<h3>🚌 Setebeltet!</h3><p style="text-align:center">Skiftet er over. Bussen fra Melkøya til Hammerfest. Endelig fri … nesten.</p>
       <div class="how"><b>✋</b><span><b style="font-size:14px">Hold inne</b> på setet for å slappe av og samle poeng.</span><b>🔒</b><span><b style="font-size:14px">Trykk</b> på beltet når HVO eller en leder ser din vei.</span><b>👂</b><span>Følg med på fottrinn, speilbilder, knirkende seter og folk som «bare drikker kaffe».</span><b>🐦</b><span>Ikke alt er en sjef. Holder du deg rolig for en måke, får du «Iskald!»-bonus.</span><b>❤️</b><span>Tre liv. Kombo øker poengene. Det blir vanskeligere jo nærmere byen.</span></div>
       <p style="text-align:center;font-size:12px;color:#a9bccd">PC: mellomrom = slappe av · B = belte · 1–4 = aktivitet${best ? ` · Rekord: ${best}` : ''}</p><div class="brow"><button class="sec" id="iBack">◀ Tilbake</button><button id="iGo">Kjør! ▶</button></div>`);
-    intro.querySelector('#iGo').onclick = () => { intro.remove(); tone(440, .01, 'sine', .001); paused = false; last = performance.now(); };
+    NAV.set({ back: () => { intro.remove(); finish(true); }, home: toMain });
+    intro.querySelector('#iGo').onclick = () => { intro.remove(); tone(440, .01, 'sine', .001); paused = false; last = performance.now(); navPlay(); };
     intro.querySelector('#iBack').onclick = () => { intro.remove(); finish(true); };
     raf = requestAnimationFrame(tick);
     R._debug = () => ({ t, score, combo, lives, belt, held, ev: ev && { phase: ev.phase, fake: ev.fake, tell: ev.tell, who: ev.who.n }, ended, paused });

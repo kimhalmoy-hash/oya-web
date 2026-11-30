@@ -69,6 +69,23 @@ const G = {
 };
 window.G=G;
 
+/* ---------- navigation (1.0.3) ---------- */
+const NAV=window.OyaNav||{set(){},mount(){},ask(a,y){y();},state(){return{};}};
+NAV.mount($('#stage'));
+const toMain=()=>{ location.href='../index.html'; };
+const LEAVE_STORY='Vil du gå ut av historien? Fremdriften er lagret – du fortsetter fra starten av denne scenen.';
+const LEAVE_MINI='Vil du avslutte minispillet? Du får ingen tagger for denne runden.';
+let MODE='title';
+function navBase(){
+  if(MODE==='story') return NAV.set({compact:true, back:()=>{ location.href='index.html'; }, home:toMain, confirm:LEAVE_STORY});
+  if(MODE==='arcmini') return NAV.set({compact:true, back:()=>{ location.href='index.html?arcade'; }, home:toMain, confirm:LEAVE_MINI});
+  if(MODE==='pick') return NAV.set({back:()=>title(), home:toMain});
+  if(MODE==='summary') return NAV.set({back:()=>{ location.href='index.html'; }, home:toMain});
+  if(MODE==='arcres') return NAV.set({back:()=>{ closeOverlay(); arcade(); }, home:toMain});
+  return NAV.set({back:toMain, home:toMain}); // title, arcade list
+}
+function infoNav(close){ const b=NAV.state(); NAV.set({compact:b.compact, back:close, backFree:true, home:b.home||toMain, confirm:b.confirm}); }
+
 /* ---------- minigames ---------- */
 function overlay(html){ const o=$('#overlay'); o.innerHTML=''; o.classList.remove('hidden'); const p=el('div','panel',html); o.appendChild(p); return p; }
 function closeOverlay(){ $('#overlay').classList.add('hidden'); $('#overlay').innerHTML=''; }
@@ -160,11 +177,11 @@ const ARC=[
   {id:'must',e:'🚨',n:'Gassalarm',d:'Velg riktig mønstringsplass.',run:()=>G.mini.muster()}
 ];
 function arcade(){
-  hideGame(); setBg('bg_storm'); store.arc=store.arc||{}; const s=$('#screen'); s.classList.remove('hidden');
+  MODE='arcade'; navBase(); hideGame(); setBg('bg_storm'); store.arc=store.arc||{}; const s=$('#screen'); s.classList.remove('hidden');
   if(!P) P={trade:'el',name:'Du',fag:'Arcade',img:'p_elektro',formann:'formann_el',st:{s:60,f:50,k:60,l:60},badges:[],scene:0};
   s.innerHTML=`<div class="pick"><h2>🎯 Arcade</h2><p class="sub">Minispill fra fagene. Hvert spill gir tagger til felles premiekasse.</p><div id="cards" class="arc"></div><div class="row2" style="justify-content:center"><button class="btn sec" id="aBack">◀ Hovedmeny</button></div></div>`;
   ARC.forEach((a,i)=>{ const best=store.arc[a.id]||0; const b=el('button','card',`<div class="ae">${a.e}</div><div><div class="r">${'⭐'.repeat(best)}${'☆'.repeat(3-best)}</div><h3>${a.n}</h3><p>${a.d}</p></div>`); b.style.animationDelay=(i*60)+'ms';
-    b.onclick=async()=>{ sfx.tap(); s.classList.add('hidden'); let r=await a.run(); if(r===null){ arcade(); return; } if(typeof r==='boolean') r=r?1:.5; if(typeof r!=='number') r=1; const st=r>=.95?3:r>=.65?2:1; const tags=3+st*3; store.arc[a.id]=Math.max(best,st); persist(); addTags(tags);
+    b.onclick=async()=>{ sfx.tap(); s.classList.add('hidden'); MODE='arcmini'; navBase(); let r=await a.run(); MODE='arcres'; navBase(); if(r===null){ closeOverlay(); arcade(); return; } if(typeof r==='boolean') r=r?1:.5; if(typeof r!=='number') r=1; const st=r>=.95?3:r>=.65?2:1; const tags=3+st*3; store.arc[a.id]=Math.max(best,st); persist(); addTags(tags);
       const p=overlay(`<h3 style="text-align:center">${a.e} ${a.n}</h3><div class="stars">${[1,2,3].map(k=>`<span class="${k<=st?'on':''}" style="animation-delay:${k*.2}s">⭐</span>`).join('')}</div><p class="lead" style="text-align:center">+${tags} 🏷️ tagger</p><div class="row2"><button class="btn sec" id="rA">Igjen</button><button class="btn" id="rB">Flere spill</button></div>`);
       sfx.star(); confetti(50,.3);
       p.querySelector('#rA').onclick=()=>{ closeOverlay(); b.onclick(); }; p.querySelector('#rB').onclick=()=>{ closeOverlay(); arcade(); }; };
@@ -176,7 +193,7 @@ function arcade(){
 function hideGame(){ $('#hud').classList.add('hidden'); $('#dlg').classList.add('hidden'); $('#place').classList.add('hidden'); }
 function title(){
   if(ARCADE) return arcade();
-  hideGame(); setBg('bg_title'); const s=$('#screen'); s.classList.remove('hidden');
+  MODE='title'; navBase(); hideGame(); setBg('bg_title'); const s=$('#screen'); s.classList.remove('hidden');
   const has=store.progress && store.progress.scene<DAY1.length;
   s.innerHTML=`<div class="title"><div class="logo">Øya<span>En rotasjon på Melkøya</span></div><p class="tag">Polarnatt, punchlister og hjertevafler. Velg fag og bli med på det største byggeprosjektet på øya.</p>
   ${has?`<button class="big" id="bCont">Fortsett – ${TRADES[store.progress.trade].fag}</button><button class="big alt" id="bNew">Ny dag</button>`:`<button class="big" id="bNew">Start dagen</button>`}
@@ -189,18 +206,20 @@ function title(){
   $('#bAlb').onclick=()=>{ sfx.tap(); album(); };
 }
 function pickTrade(){
+  MODE='pick'; navBase();
   const s=$('#screen'); s.innerHTML=`<div class="pick"><h2>Velg fag</h2><p class="sub">Hvem er du på øya?</p><div id="cards"></div><p class="small" style="text-align:center">Du kan spille alle tre – historien endrer seg etter faget.</p></div>`;
   Object.entries(TRADES).forEach(([k,t],i)=>{ const b=el('button','card',`<img src="${IMG(t.img)}" alt=""><div><div class="r">${t.fag}${store.best[k]?' · '+'⭐'.repeat(store.best[k]):''}</div><h3>${t.name}</h3><p>${t.pitch}</p></div>`); b.style.animationDelay=(i*90)+'ms'; b.onclick=()=>{ sfx.good(); P={trade:k,name:t.name,fag:t.fag,img:t.img,formann:t.formann,st:{s:60,f:50,k:60,l:60},badges:[],scene:0}; start(0); }; $('#cards').appendChild(b); });
 }
 function saveProgress(){ if(P){ store.progress=P; persist(); } }
 const T = o => o[P.trade];
 async function start(from){
+  MODE='story'; navBase();
   $('#screen').innerHTML=''; $('#screen').classList.add('hidden'); $('#hud').classList.remove('hidden'); drawStats();
   for(let i=from;i<DAY1.length;i++){ P.scene=i; saveProgress(); await DAY1[i](G,P,T); }
   P.scene=DAY1.length; saveProgress(); summary();
 }
 function summary(){
-  hideGame(); setBg('bg_hjem');
+  MODE='summary'; navBase(); hideGame(); setBg('bg_hjem');
   const avg=(P.st.s+P.st.f+P.st.k+P.st.l)/4; const stars= avg>=72?3: avg>=62?2:1;
   store.best[P.trade]=Math.max(store.best[P.trade]||0,stars); delete store.progress; persist();
   const earned=stars*15+P.badges.length*3; addTags(earned);
@@ -220,12 +239,12 @@ function album(back){
   const ids=Object.keys(PEOPLE);
   const p=overlay(`<h3>👥 Folk på øya</h3><p class="lead">Alle du møter havner her. Trykk på et kort for å lese om rollen. Alle er oppdiktet.</p><div class="album"></div><div class="row2"><button class="btn" id="aClose">Lukk</button></div>`);
   const a=p.querySelector('.album');
-  ids.forEach(id=>{ const pp=PEOPLE[id]; const m=store.met.includes(id); const c=el('button','pc'+(m?'':' lock'),`<img src="${IMG(pp.img)}" alt=""><div>${m?pp.n.replace(/ «.*»/,''):'???'}</div><small>${pp.r}</small>`); c.onclick=()=>{ sfx.tap(); if(!m){ c.classList.add('shake'); setTimeout(()=>c.classList.remove('shake'),400); return;} const d=overlay(`<div class="detail"><img src="${IMG(pp.img)}"><div><h3>${pp.n}</h3><div style="color:var(--gold);font-weight:800">${pp.r}</div></div></div><p class="lead">${pp.d}</p><div class="row2"><button class="btn">Tilbake</button></div>`); d.querySelector('.btn').onclick=()=>album(back); }; a.appendChild(c); });
-  p.querySelector('#aClose').onclick=()=>{ closeOverlay(); if(back) back(); };
+  ids.forEach(id=>{ const pp=PEOPLE[id]; const m=store.met.includes(id); const c=el('button','pc'+(m?'':' lock'),`<img src="${IMG(pp.img)}" alt=""><div>${m?pp.n.replace(/ «.*»/,''):'???'}</div><small>${pp.r}</small>`); c.onclick=()=>{ sfx.tap(); if(!m){ c.classList.add('shake'); setTimeout(()=>c.classList.remove('shake'),400); return;} const d=overlay(`<div class="detail"><img src="${IMG(pp.img)}"><div><h3>${pp.n}</h3><div style="color:var(--gold);font-weight:800">${pp.r}</div></div></div><p class="lead">${pp.d}</p><div class="row2"><button class="btn">Tilbake</button></div>`); infoNav(()=>album(back)); d.querySelector('.btn').onclick=()=>album(back); }; a.appendChild(c); });
+  const closeAlb=()=>{ closeOverlay(); navBase(); if(back) back(); }; infoNav(closeAlb); p.querySelector('#aClose').onclick=closeAlb;
 }
 function menu(){
   const p=overlay(`<h3>Meny</h3><div class="menu" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><button class="btn sec" id="mRes">▶ Fortsett</button><button class="btn sec" id="mSnd">${store.sound?'🔊 Lyd på':'🔇 Lyd av'}</button><button class="btn sec" id="mAlb">👥 Folk på øya</button><button class="btn sec" id="mHome">🏠 Til start (lagres)</button></div><p class="small">Versjon ${CFG.version}. Alle personer er oppdiktet.</p>`);
-  p.querySelector('#mRes').onclick=closeOverlay;
+  const closeM=()=>{ closeOverlay(); navBase(); }; infoNav(closeM); p.querySelector('#mRes').onclick=closeM;
   p.querySelector('#mSnd').onclick=()=>{ store.sound=!store.sound; persist(); menu(); };
   p.querySelector('#mAlb').onclick=()=>album(closeOverlay);
   p.querySelector('#mHome').onclick=()=>{ closeOverlay(); location.reload(); };
