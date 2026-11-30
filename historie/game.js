@@ -161,12 +161,15 @@ G.mini.muster = ()=> new Promise(res=>{
   p.querySelector('.hb').onclick=()=>{ fb.textContent='💡 Gass følger vinden. Gå mot vinden eller på tvers – aldri med vinden.'; };
 });
 
+G.mini.bord = ()=> (window.OyaBord?OyaBord.run({trade:P&&P.trade}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 
 /* ---------- arcade ---------- */
-const ARCADE=new URLSearchParams(location.search).has('arcade')||new URLSearchParams(location.search).has('belt');
+const ARCADE=new URLSearchParams(location.search).has('arcade')||new URLSearchParams(location.search).has('belt')||new URLSearchParams(location.search).has('bord');
 let AUTO_BELT=new URLSearchParams(location.search).has('belt');
+let AUTO_BORD=new URLSearchParams(location.search).has('bord');
 const ARC=[
-  {id:'belt',e:'🚌',n:'Setebeltet! (NY)',d:'Bussen hjem: slapp av – men ikke bli tatt av HVO uten belte.',run:()=>window.OyaBelt?OyaBelt.run({}):Promise.resolve(null)},
+  {id:'bord',e:'🚌',n:'Først om bord! (NY)',d:'Den evig lange bussekøen: snik og dytt deg fram – uten å bli tatt.',run:()=>window.OyaBord?OyaBord.run({trade:P&&P.trade}):Promise.resolve(null)},
+  {id:'belt',e:'🔒',n:'Setebeltet!',d:'Bussen hjem: slapp av – men ikke bli tatt av HVO uten belte.',run:()=>window.OyaBelt?OyaBelt.run({}):Promise.resolve(null)},
   {id:'term',e:'⚡',n:'Terminering',d:'Elektro: riktig leder i riktig klemme.',run:()=>G.mini.term()},
   {id:'meg',e:'📟',n:'Isolasjonsmåling',d:'Elektro: stopp nåla i det grønne.',run:()=>G.mini.gauge({title:'Isolasjonsmåling', lead:'Trykk «Nå!» når nåla står i det grønne feltet. Tre målinger.', label:'MΩ', speed:1.0})},
   {id:'star',e:'🔧',n:'Stjernetrekking',d:'Mek: bolter i riktig rekkefølge.',run:()=>G.mini.star()},
@@ -187,7 +190,8 @@ function arcade(){
       p.querySelector('#rA').onclick=()=>{ closeOverlay(); b.onclick(); }; p.querySelector('#rB').onclick=()=>{ closeOverlay(); arcade(); }; };
     $('#cards').appendChild(b); });
   $('#aBack').onclick=()=>{ location.href='../index.html'; };
-  if(AUTO_BELT){ AUTO_BELT=false; const c=$('#cards .card'); c&&c.onclick(); }
+  if(AUTO_BORD){ AUTO_BORD=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='bord')]; c&&c.onclick(); }
+  if(AUTO_BELT){ AUTO_BELT=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='belt')]; c&&c.onclick(); }
 }
 /* ---------- screens ---------- */
 function hideGame(){ $('#hud').classList.add('hidden'); $('#dlg').classList.add('hidden'); $('#place').classList.add('hidden'); }

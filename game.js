@@ -379,7 +379,7 @@ function title(){
    <button class="mode" id="mPlat"><span class="me">🏃</span><b>Plattform</b><small>Dag 1: 3 baner + 2 sjefer</small></button>
    <button class="mode" id="mStory"><span class="me">📖</span><b>Historie</b><small>Velg fag og ta valgene</small></button>
    <button class="mode" id="mArc"><span class="me">🎯</span><b>Arcade</b><small>Minispill fra fagene</small></button>
-   <button class="mode" id="mRun"><span class="me">🚌</span><b>Rekk bussen!</b><small>Ny bane + 🚌 Setebeltet!</small></button>
+   <button class="mode" id="mRun"><span class="me">🚌</span><b>Rekk bussen!</b><small>Ny bane + køen + Setebeltet!</small></button>
   </div>
   <div class="tbar"><span>🏷️ ${save.tags} tagger</span><span>⭐ ${totalStars()}/${LEVELS.length*3}</span>${save.trade?`<button class="sbtn" id="bTrade">${TRADES[save.trade].icon} ${TRADES[save.trade].name} · bytt</button>`:''}<button class="sbtn" id="bSnd">${save.sound?'🔊':'🔇'}</button></div>
   <div class="note">Versjon ${CFG.version} · HENDTAS · fiktive personer og firma · uoffisielt, ikke et Aibel-produkt<br><a href="#" id="bPriv">Personvern</a>${window.OyaAds&&OyaAds.native()?' · <a href="#" id="bPrivOpt">Personvernvalg</a>':''}</div></div></div>`);
@@ -428,16 +428,18 @@ function runIntro(){
   stopGame(); TITLE=false; NAV.set({back:title, home:title}); const best=save.run||{};
   ui(`<div class="modal"><div class="panel"><h3>🚌 Rekk bussen!</h3><div class="sub">Skiftet er ferdig. Bussen til byen går om 75 sekunder.</div>${say([['sitemgr','Bussen venter ikke! Ny bane hver gang – samle tagger på veien.'],['planlegger','Og jeg står kanskje i veien med en planendring. 😇']])}
   <div class="sub">Rekord: ${best.tags!=null?`🏷️ ${best.tags} · ⏱ ${best.left}s igjen`:'ingen ennå'}</div>
-  <div class="row"><button class="btn sec" id="rBack">◀ Meny</button><button class="btn" id="rGo">Løp! ▶</button></div><div class="row"><button class="btn sec" id="rBelt">🚌 NY: Setebeltet! – bussen hjem</button></div></div></div>`);
-  on('#rBack',title); on('#rGo',startRun); on('#rBelt',()=>{ location.href='historie/index.html?belt'; });
+  <div class="row"><button class="btn sec" id="rBack">◀ Meny</button><button class="btn" id="rGo">Løp! ▶</button></div>
+  <div class="row"><button class="btn sec" id="rBord">🚌 NY: Først om bord! – den lange køen</button></div>
+  <div class="row"><button class="btn sec" id="rBelt">🔒 Setebeltet! – bussen hjem</button></div></div></div>`);
+  on('#rBack',title); on('#rGo',startRun); on('#rBord',()=>{ location.href='historie/index.html?bord'; }); on('#rBelt',()=>{ location.href='historie/index.html?belt'; });
 }
 function startRun(){ const seed=(Date.now()%100000)+1; const night=Math.random()<0.5; const L={id:'run',name:'Rekk bussen!',sub:'',bg:night?'lvl3_bg':'lvl1_bg',mid:night?'quay':'rack',tint:night?'#0d1a2c':'#16324f',sea:night,map_rows:genRun(seed),signs:[],time:75,seed}; startLevel(-1,L); }
 function runFail(){ G.done=-1; G.paused=true; music(false); SFX.hurt(); ['#touch','#wind'].forEach(s=>$(s).classList.add('hidden'));
   const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>Bussen gikk! 🚌💨</h3>${say([['vakt','Neste buss går om 45 minutter. Kaffe i vaktbua?']])}<div class="row"><button class="btn sec" id="fM">◀ Meny</button><button class="btn" id="fA">↻ Prøv igjen</button></div></div>`; $('#ui').appendChild(box); NAV.set({back:runIntro, home:title}); on('#fM',title); on('#fA',startRun); }
 function finishRun(){ const W=G.W; G.paused=true; ['#touch','#wind'].forEach(s=>$(s).classList.add('hidden')); hideBubble();
   const left=Math.max(0,G.L.time-Math.floor(G.f/60)); const tg=G.tagsGot.size+G.bonus; const stars=left>=25?3:left>=12?2:1; save.tags+=tg; const b=save.run||{}; if(b.tags==null||tg>b.tags) save.run={tags:tg,left}; persist();
-  const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>Du rakk bussen! 🚌</h3><div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}" style="animation-delay:${0.2+i*0.3}s">⭐</span>`).join('')}</div><div class="res"><div>⏱ ${left}s<small>igjen</small></div><div>🏷️ ${tg}<small>tagger</small></div><div>${G.deaths}<small>smell</small></div></div>${say([['vakt',left>=25?'Første mann på bussen! Du får vindusplass. 😎':'Puh! Rett før dørene lukket seg.']])}<div class="row"><button class="btn sec" id="fM">◀ Meny</button><button class="btn" id="fA">↻ Ny bane</button></div><div class="row"><button class="btn sec" id="fB">🚌 Ta bussen hjem: Setebeltet!</button></div>${adBtn(tg)}</div>`;
-  $('#ui').appendChild(box); NAV.set({back:runIntro, home:title}); for(let i=1;i<=stars;i++) setTimeout(SFX.star,250+i*300); wireAd(tg); on('#fM',title); on('#fA',startRun); on('#fB',()=>{ location.href='historie/index.html?belt'; }); }
+  const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>Du rakk bussen! 🚌</h3><div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'on':''}" style="animation-delay:${0.2+i*0.3}s">⭐</span>`).join('')}</div><div class="res"><div>⏱ ${left}s<small>igjen</small></div><div>🏷️ ${tg}<small>tagger</small></div><div>${G.deaths}<small>smell</small></div></div>${say([['vakt',left>=25?'Første mann på bussen! Du får vindusplass. 😎':'Puh! Rett før dørene lukket seg.']])}<div class="row"><button class="btn sec" id="fM">◀ Meny</button><button class="btn" id="fA">↻ Ny bane</button></div><div class="row"><button class="btn" id="fQ">🚌 NY: Først om bord! – inn i køen</button></div><div class="row"><button class="btn sec" id="fB">🔒 Ta bussen hjem: Setebeltet!</button></div>${adBtn(tg)}</div>`;
+  $('#ui').appendChild(box); NAV.set({back:runIntro, home:title}); for(let i=1;i<=stars;i++) setTimeout(SFX.star,250+i*300); wireAd(tg); on('#fM',title); on('#fA',startRun); on('#fQ',()=>{ location.href='historie/index.html?bord'; }); on('#fB',()=>{ location.href='historie/index.html?belt'; }); }
 function say(lines){ return lines.map(([w,t],i)=>{ const p=PEOPLE[w==='formann'?TR().formann:w]; return `<div class="say" style="animation-delay:${i*0.25}s"><img src="${IMG(p.img)}" alt=""><div><b>${p.n} · ${p.r}</b><span>${t}</span></div></div>`; }).join(''); }
 function preLevel(i){
   const L=LEVELS[i]; NAV.set({back:worldMap, home:title});

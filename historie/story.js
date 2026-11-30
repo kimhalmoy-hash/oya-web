@@ -5,7 +5,7 @@ const CFG = {
   main: 'Hovedentreprenøren',      // vi
   civil: 'Nordbetong',             // oppdiktet civil/betong-underleverandør
   project: 'Prosjektet',
-  version: '1.0'
+  version: '1.0.4'
 };
 
 const PEOPLE = {
@@ -283,6 +283,16 @@ async (G,P,T) => {
   await G.meet('direktor');
   await G.say('direktor','Arne, prosjektdirektør. Jeg hørte at du sa stopp da noe var usikkert i dag. Akkurat sånn vil vi ha det. 👏');
   await G.say('cm','Sees i morgen. Og husk: sola kommer tilbake i slutten av januar. Til da har vi nordlyset.');
+  await G.nar('Ute i busslomma er køen allerede evig lang. Som vanlig etter skift. Alle vil ha vindusplass.');
+  await G.meet('sitemgr');
+  await G.say('sitemgr','To busser, tretti mann, og Svein som har mistet termosen igjen. Lykke til i køen.');
+  if (G.mini.bord) {
+    const r = await G.mini.bord();
+    if (r == null) await G.nar('Du stilte deg pent i køen. Det tok en stund. Det gjør det alltid.');
+    else if (r >= .95) await G.nar('Vindusplass! Svein nikker. Beltet klikker, og øya lyser bak deg som en juleby.');
+    else if (r >= .65) await G.nar('Om bord! Setet ved midtgangen er også et sete. Beltet klikker.');
+    else await G.nar('Du kom deg nesten først. Nesten. Det kommer en buss til – og den òg har kø.');
+  }
   await G.nar('Bussen går ned i tunnelen. Bak deg lyser øya som en juleby. Dag 1 av 14 er ferdig.');
 }
 ];
