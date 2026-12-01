@@ -5,7 +5,7 @@ const CFG = {
   main: 'Hovedentreprenøren',      // vi
   civil: 'Nordbetong',             // oppdiktet civil/betong-underleverandør
   project: 'Prosjektet',
-  version: '1.0.8'
+  version: '1.0.9'
 };
 
 const PEOPLE = {
@@ -91,6 +91,13 @@ async (G,P,T) => {
     {t:'Gå til vaktbua og få kortet sjekket', fx:{s:5,f:-2}, go: async()=>{ await G.meet('vakt'); await G.say('vakt','Første dag? Velkommen! Kurset ditt er bare ikke registrert ennå – det fikser vi.'); await G.nar('Kurset ditt var bare ikke registrert ennå. Fem minutter og en pappkopp kaffe senere piper kortet grønt. 🟢'); }},
     {t:'Ring formannen og spør hva du skal gjøre', fx:{l:3,f:-3}, go: async()=>{ await G.say(P.formann,'Gå til vaktbua, så kommer jeg ned og henter deg. Det skjer med alle første dag!'); await G.nar('Ti minutter senere er du inne. Kortet piper grønt. 🟢'); }}
   ], 'Alle må registreres inn og ut av anlegget. Det er sånn mønstringen vet hvem som er på øya hvis alarmen går.');
+  await G.nar('Kortet er grønt – men slusa krever fortsatt hansker, kort og at du finner det i en av de 17 lommene.');
+  if (G.mini.sluse) {
+    const r = await G.mini.sluse();
+    if (r == null) await G.nar('Du vinker til vakta og går gjennom når køen gir seg. Neste gang tar du lommene i roligere tempo.');
+    else if (r >= .8) { await G.nar('PIP – grønt, hansker på, køen rakk nesten ikke å sukke.'); G.fx({s:2}); }
+    else await G.nar('Gjennom, med et par feil lommer og et skjevt blikk fra vakta. Du er inne.');
+  }
 },
 // 1 – Morgenmøte
 async (G,P,T) => {
@@ -117,6 +124,13 @@ async (G,P,T) => {
   await G.meet('sitemgr');
   await G.say('sitemgr','Og en ting til: Prosjektdirektøren kommer på besøk i dag. Ikke panikk. Men rydd brakka. Og gjem kakeboksen. 🍰');
   await G.say('teamlead',`${P.name}, du går med ${PEOPLE[P.formann].n.split(' ')[0]} i dag. Første stopp: arbeidstillatelsen.`);
+  await G.nar('Ute i kulda kaker radioene. Formannen roper i et kor av samtaler.');
+  if (G.mini.radio) {
+    const r = await G.mini.radio();
+    if (r == null) await G.nar('Du skrur ned volumet og går mot AT-kontoret.');
+    else if (r >= .8) { await G.nar('Der. I koret av radioer hørte du ditt eget navn.'); G.fx({l:2}); }
+    else await G.nar('Du svarte på et par feil kanaler, men kom deg gjennom støyen.');
+  }
 },
 // 2 – AT og SJA
 async (G,P,T) => {
@@ -138,6 +152,13 @@ async (G,P,T) => {
   const tr = TRADES[P.trade];
   await G.scene(tr.bg, tr.place, '08:10');
   if(P.trade==='el'){
+    await G.nar('Først skal en kabeltrommel trilles på plass i rørgata.');
+    if (G.mini.trommel) {
+      const r = await G.mini.trommel();
+      if (r == null) await G.nar('Dere tar en annen vei rundt sperringene. Trommelen kommer etter.');
+      else if (r >= .8) { await G.nar('Trommelen rullet hele gata uten å kile seg. Bjørnar nikker.'); G.fx({k:3}); }
+      else await G.nar('Et par kjegler veltet, men trommelen er der den skal.');
+    }
     await G.say('formann_el','Dette er hjertet i elektrifiseringen, Ida. Snart kommer strømmen fra land hit, og gassturbinene får hvile. I dag terminerer vi en kabel til en ny motor. Men først…');
     await G.pick([
       {t:'Mål at det er spenningsløst, sett egen lås og merkelapp', fx:{s:8}, go: async()=>{ await G.say('formann_el','Riktig svar. Din hånd, din måling, din lås. Hver gang.'); await G.badge('stopp'); }},
@@ -153,6 +174,13 @@ async (G,P,T) => {
     await G.say('feltingenior','Hei! Amina, feltingeniør. Tegningen din sier at lederen skal i rekkeklemme X12 – men det skapet har bare til X11. Ser du det samme?');
   }
   if(P.trade==='mek'){
+    await G.nar('Før boltingen skal en modul fires på plass – og vinden har tatt i.');
+    if (G.mini.kran) {
+      const r = await G.mini.kran();
+      if (r == null) await G.nar('Kranføreren tar løftet selv denne gangen. Du holder deg unna svingradiusen.');
+      else if (r >= .8) { await G.nar('Modulen står der den skal. Installasjonsleder nikker fra bakken.'); G.fx({k:3}); }
+      else await G.nar('Lasta svingte litt, men den kom ned på putene.');
+    }
     await G.say('formann_mek','Kompressormodulen. Den kom sjøveien i høst – største legoklossen i Finnmark. Når den går, holder den trykket oppe i gassen fra feltet. I dag bolter vi en flens.');
     await G.pick([
       {t:'Sjekk pakningen, rengjør flensflatene og smør boltene', fx:{k:8}, go: async()=>{ await G.say('formann_mek','Sånn ja. Halve jobben er forarbeid.'); }},
@@ -168,6 +196,13 @@ async (G,P,T) => {
     await G.say('feltingenior','Hei! Amina, feltingeniør. Rørsupporten her står 30 centimeter fra der tegningen sier. Har noen flyttet den, eller er tegningen feil?');
   }
   if(P.trade==='iso'){
+    await G.nar('På kaia tar vinden i hjelmen. Hold den der den skal.');
+    if (G.mini.hjelm) {
+      const r = await G.mini.hjelm();
+      if (r == null) await G.nar('Du strammer reima ekstra og går videre. Hjelmen sitter – så vidt.');
+      else if (r >= .8) { await G.nar('Hjelmen sitter. Vinden gir seg, og du går mot stillaset.'); G.fx({s:2}); }
+      else await G.nar('Et kast tok nesten hjelmen, men du fikk den på igjen.');
+    }
     await G.say('formann_iso','Kaia! Se på dem – LNG-tankene der borte holder 125 000 kubikk hver. Rørene her går med minus 163 grader. Uten oss blir det is på alt. Første stopp: stillaset.');
     const ok = await G.mini.scaffold();
     G.fx(ok?{s:8}:{s:2});
@@ -229,6 +264,13 @@ async (G,P,T) => {
 // 5 – Betong
 async (G,P,T) => {
   await G.scene('bg_betong','Det nye betongbygget','12:05');
+  await G.nar('På veien til bygget står det plutselig en rein midt i veibanen.');
+  if (G.mini.rein) {
+    const r = await G.mini.rein();
+    if (r == null) await G.nar('Du venter. Reinen går videre når den er ferdig med å se på deg.');
+    else if (r >= .8) { await G.nar('Reinen står i snøen med Kvikk Lunsj, og du smetter inn mot anlegget.'); G.fx({l:2}); }
+    else await G.nar('Den snudde en gang, men veien er din nå.');
+  }
   await G.meet('betong');
   await G.say('betong',`Hei hei! ${CFG.civil} her. Vi støper fundament til det nye bygget. Betongbilene går i skytteltrafikk, så veien er sperra en stund til.`);
   await G.say('betong','Betongen får varmeteppe i kulda. Den har det bedre enn oss!');

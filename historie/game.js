@@ -163,15 +163,33 @@ G.mini.muster = ()=> new Promise(res=>{
 
 G.mini.bord = ()=> (window.OyaBord?OyaBord.run({trade:P&&P.trade}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 G.mini.maake = ()=> (window.OyaMaake?OyaMaake.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
+G.mini.hjelm = ()=> (window.OyaHjelm?OyaHjelm.run({trade:P&&P.trade}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
+G.mini.kran = ()=> (window.OyaKran?OyaKran.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
+G.mini.trommel = ()=> (window.OyaTrommel?OyaTrommel.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
+G.mini.radio = ()=> (window.OyaRadio?OyaRadio.run({trade:P&&P.trade}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
+G.mini.rein = ()=> (window.OyaRein?OyaRein.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
+G.mini.sluse = ()=> (window.OyaSluse?OyaSluse.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 
 /* ---------- arcade ---------- */
 const QS=new URLSearchParams(location.search);
-const ARCADE=QS.has('arcade')||QS.has('belt')||QS.has('bord')||QS.has('maake');
+const ARCADE=QS.has('arcade')||QS.has('belt')||QS.has('bord')||QS.has('maake')||QS.has('hjelm')||QS.has('kran')||QS.has('trommel')||QS.has('radio')||QS.has('rein')||QS.has('sluse');
 let AUTO_BELT=QS.has('belt');
 let AUTO_BORD=QS.has('bord');
 let AUTO_MAAKE=QS.has('maake');
+let AUTO_HJELM=QS.has('hjelm');
+let AUTO_KRAN=QS.has('kran');
+let AUTO_TROMMEL=QS.has('trommel');
+let AUTO_RADIO=QS.has('radio');
+let AUTO_REIN=QS.has('rein');
+let AUTO_SLUSE=QS.has('sluse');
 const ARC=[
-  {id:'maake',e:'🐦',n:'Pass på lompa! (NY)',d:'Dra, løp og sving matboksen – måkene stuper etter lompa på vei til kantina.',run:()=>window.OyaMaake?OyaMaake.run({}):Promise.resolve(null)},
+  {id:'hjelm',e:'⛑️',n:'Hjelm i vinden (NY)',d:'Vindkastene på kaia prøver å rive av deg hjelmen. Sveip mot hvert kast i takt.',run:()=>window.OyaHjelm?OyaHjelm.run({trade:P&&P.trade}):Promise.resolve(null)},
+  {id:'kran',e:'🏗️',n:'Kran i kuling (NY)',d:'Sett en modul på plass mens vinden svinger lasta. Hold for å fire, vipp eller dra mot svaien.',run:()=>window.OyaKran?OyaKran.run({}):Promise.resolve(null)},
+  {id:'trommel',e:'🛞',n:'Kabeltrommelen (NY)',d:'Trill den tunge trommelen ned rørgata uten å treffe sperringene.',run:()=>window.OyaTrommel?OyaTrommel.run({}):Promise.resolve(null)},
+  {id:'radio',e:'📻',n:'Radiostøyen (NY)',d:'Formannen roper i et kor av radioer. Trykk på linja som faktisk er til deg.',run:()=>window.OyaRadio?OyaRadio.run({trade:P&&P.trade}):Promise.resolve(null)},
+  {id:'rein',e:'🦌',n:'Reinsdyr på veien (NY)',d:'En rein stenger veien. Lokk den bort med Kvikk Lunsj og smett forbi.',run:()=>window.OyaRein?OyaRein.run({}):Promise.resolve(null)},
+  {id:'sluse',e:'🪪',n:'Slusa (NY)',d:'Gjennom porten med kort, hansker og 17 lommer – før køen bak deg begynner å bjeffe.',run:()=>window.OyaSluse?OyaSluse.run({}):Promise.resolve(null)},
+  {id:'maake',e:'🐦',n:'Pass på lompa!',d:'Dra, løp og sving matboksen – måkene stuper etter lompa på vei til kantina.',run:()=>window.OyaMaake?OyaMaake.run({}):Promise.resolve(null)},
   {id:'bord',e:'🚌',n:'Først om bord!',d:'Den evig lange bussekøen: snik og dytt deg fram – uten å bli tatt.',run:()=>window.OyaBord?OyaBord.run({trade:P&&P.trade}):Promise.resolve(null)},
   {id:'belt',e:'🔒',n:'Setebeltet!',d:'Bussen hjem: slapp av – men ikke bli tatt av HVO uten belte.',run:()=>window.OyaBelt?OyaBelt.run({}):Promise.resolve(null)},
   {id:'term',e:'⚡',n:'Terminering',d:'Elektro: riktig leder i riktig klemme.',run:()=>G.mini.term()},
@@ -197,6 +215,12 @@ function arcade(){
   if(AUTO_MAAKE){ AUTO_MAAKE=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='maake')]; c&&c.onclick(); }
   if(AUTO_BORD){ AUTO_BORD=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='bord')]; c&&c.onclick(); }
   if(AUTO_BELT){ AUTO_BELT=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='belt')]; c&&c.onclick(); }
+  if(AUTO_HJELM){ AUTO_HJELM=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='hjelm')]; c&&c.onclick(); }
+  if(AUTO_KRAN){ AUTO_KRAN=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='kran')]; c&&c.onclick(); }
+  if(AUTO_TROMMEL){ AUTO_TROMMEL=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='trommel')]; c&&c.onclick(); }
+  if(AUTO_RADIO){ AUTO_RADIO=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='radio')]; c&&c.onclick(); }
+  if(AUTO_REIN){ AUTO_REIN=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='rein')]; c&&c.onclick(); }
+  if(AUTO_SLUSE){ AUTO_SLUSE=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='sluse')]; c&&c.onclick(); }
 }
 /* ---------- screens ---------- */
 function hideGame(){ $('#hud').classList.add('hidden'); $('#dlg').classList.add('hidden'); $('#place').classList.add('hidden'); }
