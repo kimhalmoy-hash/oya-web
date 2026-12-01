@@ -162,13 +162,20 @@ G.mini.muster = ()=> new Promise(res=>{
 });
 
 G.mini.bord = ()=> (window.OyaBord?OyaBord.run({trade:P&&P.trade}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
+G.mini.maake = ()=> (window.OyaMaake?OyaMaake.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
+G.mini.quiz = (opts)=> (window.OyaQuiz?OyaQuiz.run(opts||{}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 
 /* ---------- arcade ---------- */
-const ARCADE=new URLSearchParams(location.search).has('arcade')||new URLSearchParams(location.search).has('belt')||new URLSearchParams(location.search).has('bord');
-let AUTO_BELT=new URLSearchParams(location.search).has('belt');
-let AUTO_BORD=new URLSearchParams(location.search).has('bord');
+const QS=new URLSearchParams(location.search);
+const ARCADE=QS.has('arcade')||QS.has('belt')||QS.has('bord')||QS.has('maake')||QS.has('quiz');
+let AUTO_BELT=QS.has('belt');
+let AUTO_BORD=QS.has('bord');
+let AUTO_MAAKE=QS.has('maake');
+let AUTO_QUIZ=QS.has('quiz');
 const ARC=[
-  {id:'bord',e:'🚌',n:'Først om bord! (NY)',d:'Den evig lange bussekøen: snik og dytt deg fram – uten å bli tatt.',run:()=>window.OyaBord?OyaBord.run({trade:P&&P.trade}):Promise.resolve(null)},
+  {id:'maake',e:'🐦',n:'Pass på lompa! (NY)',d:'Måkene stuper etter matpakka di på vei over øya. Sveip, dukk og løft matboksen.',run:()=>window.OyaMaake?OyaMaake.run({}):Promise.resolve(null)},
+  {id:'quiz',e:'🧠',n:'Anleggsquiz (NY)',d:'Hva går i systemene på Hammerfest LNG – og hvilket fag tar jobben?',run:()=>window.OyaQuiz?OyaQuiz.run({}):Promise.resolve(null)},
+  {id:'bord',e:'🚌',n:'Først om bord!',d:'Den evig lange bussekøen: snik og dytt deg fram – uten å bli tatt.',run:()=>window.OyaBord?OyaBord.run({trade:P&&P.trade}):Promise.resolve(null)},
   {id:'belt',e:'🔒',n:'Setebeltet!',d:'Bussen hjem: slapp av – men ikke bli tatt av HVO uten belte.',run:()=>window.OyaBelt?OyaBelt.run({}):Promise.resolve(null)},
   {id:'term',e:'⚡',n:'Terminering',d:'Elektro: riktig leder i riktig klemme.',run:()=>G.mini.term()},
   {id:'meg',e:'📟',n:'Isolasjonsmåling',d:'Elektro: stopp nåla i det grønne.',run:()=>G.mini.gauge({title:'Isolasjonsmåling', lead:'Trykk «Nå!» når nåla står i det grønne feltet. Tre målinger.', label:'MΩ', speed:1.0})},
@@ -190,6 +197,8 @@ function arcade(){
       p.querySelector('#rA').onclick=()=>{ closeOverlay(); b.onclick(); }; p.querySelector('#rB').onclick=()=>{ closeOverlay(); arcade(); }; };
     $('#cards').appendChild(b); });
   $('#aBack').onclick=()=>{ location.href='../index.html'; };
+  if(AUTO_MAAKE){ AUTO_MAAKE=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='maake')]; c&&c.onclick(); }
+  if(AUTO_QUIZ){ AUTO_QUIZ=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='quiz')]; c&&c.onclick(); }
   if(AUTO_BORD){ AUTO_BORD=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='bord')]; c&&c.onclick(); }
   if(AUTO_BELT){ AUTO_BELT=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='belt')]; c&&c.onclick(); }
 }

@@ -5,7 +5,7 @@ const CFG = {
   main: 'Hovedentreprenøren',      // vi
   civil: 'Nordbetong',             // oppdiktet civil/betong-underleverandør
   project: 'Prosjektet',
-  version: '1.0.6'
+  version: '1.0.7'
 };
 
 const PEOPLE = {
@@ -202,6 +202,15 @@ async (G,P,T) => {
     {t:'«Klart, vi jobber til vi blir ferdige!»', fx:{f:6,l:-6,s:-3}, go: async()=>{ await G.say('teamlead','Overtid avtaler vi med formann og team lead – og ikke etter lange skift i kulda. Slitne folk gjør feil.'); }},
     {t:'Spør om tacoen er med i planen', fx:{l:5}, go: async()=>{ await G.say('planlegger','Taco er en milepæl. Selvfølgelig.'); await G.badge('taco'); }}
   ], 'Endringer i plan og arbeidstid går via formann og team lead. Planleggeren er glad for gode ideer.');
+  await G.say('kantine','Her, ta med ei lompe og matboksen til ettermiddagen. Og hold godt fast – måkene her ute er ikke til å spøke med.');
+  await G.nar('Du går ut av kantina. Det er mørkt, og noe skriker over hodet…');
+  if (G.mini.maake) {
+    const r = await G.mini.maake();
+    if (r == null) await G.nar('Du tok en omvei bak en container. Måkene protesterte, men lompa overlevde.');
+    else if (r >= .95) await G.nar('Fremme ved brakka med matboksen i behold. En måke sitter på et rør og planlegger runde to.');
+    else if (r >= .65) await G.nar('Lompa klarte seg. Hjelmen har et lite merke. Wenche ville vært stolt.');
+    else await G.nar('En måke fikk et napp i plasten, men du kom fram. Wenche har heldigvis mer i kantina.');
+  }
   await G.nar('Ute er det fortsatt mørkt. Sola kommer ikke over horisonten igjen før i slutten av januar. Hodelykta er din beste venn.');
 },
 // 4b – Planendring!
@@ -243,6 +252,14 @@ async (G,P,T) => {
   ], 'Usikret stige = sperr av og meld. Ingen tester med egen kropp.');
   await G.meet('kvalitet'); await G.say('kvalitet','Og fra K-en i HMSK: dokumentasjonen på stigen mangler også. Kvalitet er sikkerhet på papir.');
   await G.meet('miljo'); await G.say('miljo','Og hvem kastet snusboksen i metallkonteineren? Jeg finner deg. ♻️');
+  await G.say('op_hms','Mens vi er i rørgata: vet du hva som faktisk går i rørene rundt oss? En kort anleggsquiz. Ingen karakter – bare kompetanse.');
+  if (G.mini.quiz) {
+    const r = await G.mini.quiz({story:true, n:5});
+    if (r == null) await G.say('op_hms','En annen gang. Poenget er å vite hva som er i systemet før du jobber inntil det.');
+    else if (r >= .8) await G.say('op_hms','Imponerende for første dag. Da vet du hvorfor vi ikke lener stiger mot prosessrør.');
+    else if (r >= .4) await G.say('op_hms','God start. De rørene bærer brønnstrøm, kondensat, MEG og mer – derfor er vernerunden viktig.');
+    else await G.say('op_hms','Ingen stress. Det er derfor vi går vernerunde, og derfor quizzen ligger i Arcade etterpå.');
+  }
 },
 // 6 – Gassalarm-øvelse
 async (G,P,T) => {
