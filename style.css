@@ -162,3 +162,27 @@ canvas.wk{width:160px;height:110px}
 @keyframes gudshift{to{background-position:200% 0}}
 .gudpanel{overflow:hidden;position:relative;z-index:21;background:linear-gradient(180deg,#14324f,#0c2136)}
 .gudburst{font-size:52px;line-height:1;animation:egtwinkle .8s ease-in-out infinite;text-shadow:0 0 20px #ffe14a}
+
+/* 1.0.12 day strip + ending */
+.maptop .d{font-size:16px;white-space:nowrap}
+.daystrip{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 76px);z-index:5;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 calc(12px + env(safe-area-inset-right)) 6px calc(env(safe-area-inset-left) + 12px)}
+.daystrip::-webkit-scrollbar{display:none}
+.dtab{flex:0 0 auto;padding:5px 10px;font-size:14px;white-space:nowrap}
+.endscr{overflow:auto;-webkit-overflow-scrolling:touch}
+.endcard{position:relative;z-index:2;max-width:560px;margin:calc(env(safe-area-inset-top) + 56px) auto 16px;padding:16px 16px 20px;background:rgba(8,20,34,.9);border:1px solid var(--line);border-radius:18px;text-align:center}
+.endart{width:100%;border-radius:12px;max-height:34vh;object-fit:cover;display:block}
+.endcard h2{margin:12px 0 6px;font-size:32px;color:#ffe27a;text-shadow:0 2px 8px #000}
+.credits{margin:12px 0 8px;line-height:1.45}
+.credits .ch{font-weight:900;font-size:18px;margin-bottom:4px}
+.credits .clist{margin:8px 0;font-weight:700}
+@media (orientation:landscape) and (max-height:500px){
+  .daystrip{top:calc(env(safe-area-inset-top) + 56px);padding-left:calc(env(safe-area-inset-left) + 12px)}
+  .endscr{display:flex;align-items:stretch}
+  .endcard{margin:calc(env(safe-area-inset-top) + 8px) auto 8px;padding:8px 12px 10px;max-width:min(720px,96vw);max-height:calc(100dvh - 16px);overflow:auto;display:grid;grid-template-columns:minmax(140px,30%) 1fr;grid-template-rows:auto auto 1fr auto;gap:4px 12px;text-align:left;align-items:center}
+  .endart{max-height:34vh;width:100%;grid-row:1 / span 3;grid-column:1}
+  .endcard h2{margin:0;font-size:22px;grid-column:2}
+  .endcard > .sub{margin:0;font-size:13px;grid-column:2}
+  .endcard .credits{margin:0;grid-column:2;font-size:13px;line-height:1.3}
+  .credits .ch{font-size:15px;margin:0}
+  .endcard .row{grid-column:1/-1;justify-content:flex-end;margin:4px 0 0}
+}

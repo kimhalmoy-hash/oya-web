@@ -2,12 +2,12 @@
 (function(root){
 const TS=32;
 const PH={g:0.56,gRel:2.3,maxFall:12,jumpV:11.4,run:3.7,acc:0.5,dec:0.6,air:0.34,airDec:0.1,iceAcc:0.08,iceDec:0.025,gripAcc:0.3,gripDec:0.28,coyote:7,buffer:7,spring:16.5,pw:22,ph:40,phCrouch:24};
-const SOLID='#IXST';
+const SOLID='#IXSTn';
 const TAU=Math.PI*2;
 
 function parse(def){
   const rows=def.map, H=rows.length, Wd=Math.max(...rows.map(r=>r.length));
-  const W={def,w:Wd,h:H,t:[],tags:[],gold:[],cps:[],nodes:[],vents:[],gas:[],drops:[],gulls:[],drums:[],movers:[],signs:[],lamps:[],patrols:[],planners:[],jt:[],tacos:[],docs:[],boss:null,bnode:new Map(),flag:null,start:null,wind:def.wind||null,dark:!!def.dark,sea:!!def.sea,aurora:def.aurora||null,sparks:[],hooks:[],loose:[]};
+  const W={def,w:Wd,h:H,t:[],tags:[],gold:[],cps:[],nodes:[],vents:[],gas:[],drops:[],gulls:[],drums:[],movers:[],signs:[],lamps:[],patrols:[],planners:[],jt:[],tacos:[],docs:[],boss:null,bnode:new Map(),flag:null,start:null,wind:def.wind||null,dark:!!def.dark,sea:!!def.sea,aurora:def.aurora||null,whiteout:!!def.whiteout,sparks:[],hooks:[],loose:[]};
   for(let r=0;r<H;r++) W.t.push(rows[r].padEnd(Wd,'.').split(''));
   const at=(c,r)=>(r>=0&&r<H&&c>=0&&c<Wd)?W.t[r][c]:'#';
   let signI=0;
@@ -73,7 +73,7 @@ function gullPos(g,f){ const a=TAU*((f+g.off)%g.P)/g.P; return {x:g.x0+g.R*Math.
 function drumX(d,f){ return d.minX+(d.maxX-d.minX)*ease(f,d.P,d.off); }
 function windPhase(W,f){ return W.wind? f%W.wind.P : -1; }
 function windOn(W,f){ return !!W.wind && windPhase(W,f)<W.wind.on; }
-function newPlayer(W,cp){ const s=cp||W.start; return {x:s.x,y:s.y,vx:0,vy:0,wx:0,ground:false,groundIce:false,mover:-1,co:0,jb:0,face:1,grip:false,air:0,crouch:false}; }
+function newPlayer(W,cp){ const s=cp||W.start; return {x:s.x,y:s.y,vx:0,vy:0,wx:0,ground:false,groundIce:false,mover:-1,co:0,jb:0,face:1,grip:false,air:0,crouch:false,groundSnow:false}; }
 
 function trySmash(W,st,c,r,ev){ if(!st.smashed) st.smashed=new Set(); const ch=tileAt(W,c,r); if(ch==='X'&&!st.smashed.has(r*W.w+c)){ st.smashed.add(r*W.w+c); ev.push({smash:[c,r]}); return true; } return false; }
 function step(p,inp,W,f,st){
@@ -82,9 +82,10 @@ function step(p,inp,W,f,st){
   const dir=(inp.r?1:0)-(inp.l?1:0);
   const gud=!!p.gud;
   const ice=p.ground&&p.groundIce&&!gud;
-  const acc=p.ground?(ice?(p.grip?PH.gripAcc:PH.iceAcc):PH.acc*(gud?1.35:1)):PH.air*(gud?1.8:1);
-  const dec=p.ground?(ice?(p.grip?PH.gripDec:PH.iceDec):PH.dec):PH.airDec;
-  const run=gud?PH.run*1.9:PH.run, jumpV=gud?PH.jumpV*1.62:PH.jumpV;
+  const sn=p.ground&&p.groundSnow&&!gud;
+  const acc=p.ground?(ice?(p.grip?PH.gripAcc:PH.iceAcc):sn?PH.acc*0.35:PH.acc*(gud?1.35:1)):PH.air*(gud?1.8:1);
+  const dec=p.ground?(ice?(p.grip?PH.gripDec:PH.iceDec):sn?PH.dec*0.5:PH.dec):PH.airDec;
+  const run=gud?PH.run*1.9:sn?PH.run*0.48:PH.run, jumpV=gud?PH.jumpV*1.62:PH.jumpV;
   if(dir){ p.vx+=dir*acc; if(p.vx>run) p.vx=run; if(p.vx<-run) p.vx=-run; p.face=dir; }
   else { if(Math.abs(p.vx)<=dec) p.vx=0; else p.vx-=Math.sign(p.vx)*dec; }
   if(inp.jp) p.jb=PH.buffer; else if(p.jb>0) p.jb--;
@@ -92,6 +93,7 @@ function step(p,inp,W,f,st){
   if(p.jb>0&&p.co>0){ p.vy=-jumpV; p.jb=0; p.co=0; p.ground=false; p.mover=-1; ev.push('jump'); }
   p.vy+=(p.vy<0&&!inp.j)?PH.g*PH.gRel*(gud?0.82:1):PH.g*(gud?0.8:1); if(p.vy>PH.maxFall) p.vy=PH.maxFall;
   const wt=windOn(W,f)?W.wind.force*(gud?0.3:1):0; p.wx+=(wt-p.wx)*0.06;
+  if(windOn(W,f)&&W.wind.lift&&!gud) p.vy-=W.wind.lift;
   // auto-crouch under a low ceiling (look ahead so we can enter, not bonk the lintel)
   { const look=p.x+(p.vx+p.wx)+Math.sign(p.face||1)*8;
     const xs=[p.x, look];
@@ -120,7 +122,7 @@ function step(p,inp,W,f,st){
     if(land!==null && (my===null || land*TS<=my)){
       p.y=land*TS;
       if(lt==='T'){ p.vy=-PH.spring; ev.push('spring'); }
-      else { if(p.vy>5) ev.push('land'); p.vy=0; p.ground=true; let ice2=false; for(let c=c0;c<=c1;c++) if(tileAt(W,c,land)==='I') ice2=true; p.groundIce=ice2;
+      else { if(p.vy>5) ev.push('land'); p.vy=0; p.ground=true; let ice2=false; for(let c=c0;c<=c1;c++) if(tileAt(W,c,land)==='I') ice2=true; p.groundIce=ice2; let snow2=false; for(let c=c0;c<=c1;c++) if(tileAt(W,c,land)==='n') snow2=true; p.groundSnow=snow2;
         if(!gud&&Math.abs(p.vx)<0.85){ for(let c=c0;c<=c1;c++) if(tileAt(W,c,land)==='L'&&!looseDown(st,c,land,f)){ const k=land*10000+c; st.looseStand[k]=(st.looseStand[k]||0)+1; if(st.looseStand[k]>48){ st.looseDown[k]=f+140; st.looseStand[k]=0; ev.push('plankfall'); p.ground=false; p.vy=0.6; } } }
         else { for(let c=c0;c<=c1;c++) if(tileAt(W,c,land)==='L') st.looseStand[land*10000+c]=0; }
       }

@@ -75,6 +75,7 @@ function tileset(style){
     if(style==='hall'){ g.fillStyle=lin(g,0,16,[[0,'#5d6b79'],[1,'#3b4652']]); g.fillRect(0,0,S,16); for(let x=-16;x<S;x+=16){ g.fillStyle='#ffc94a'; g.beginPath(); g.moveTo(x,16); g.lineTo(x+8,16); g.lineTo(x+16,10); g.lineTo(x+8,10); g.fill(); } g.fillStyle='#1b222b'; g.fillRect(0,16,S,3); }
     else { g.fillStyle=lin(g,0,20,[[0,'#7d8fa3'],[1,'#4b5b6d']]); g.fillRect(0,0,S,20); g.strokeStyle='rgba(20,30,40,.55)'; g.lineWidth=2; for(let x=4;x<S;x+=10){ g.beginPath(); g.moveTo(x,4); g.lineTo(x+6,18); g.stroke(); } g.fillStyle='#1b2530'; g.fillRect(0,20,S,3); snowCap(g,S); } });
   T.ice=mk(S,S,(g)=>{ g.drawImage(T.fill,0,0); g.fillStyle=lin(g,0,22,[[0,'#e8fbff'],[.5,'#9fe3ff'],[1,'#5cb8e6']]); g.fillRect(0,0,S,22); g.fillStyle='rgba(255,255,255,.85)'; g.fillRect(8,5,18,3); g.fillRect(36,10,12,2); g.fillStyle='#2b6e94'; g.fillRect(0,22,S,2); });
+  T.snow=mk(S,S,(g)=>{ g.drawImage(T.fill,0,0); g.fillStyle=lin(g,0,28,[[0,'#ffffff'],[.45,'#eef6ff'],[1,'#c8d8ea']]); g.fillRect(0,0,S,28); g.fillStyle='rgba(255,255,255,.95)'; g.beginPath(); g.moveTo(0,16); g.quadraticCurveTo(12,4,24,14); g.quadraticCurveTo(36,6,S,15); g.lineTo(S,0); g.lineTo(0,0); g.fill(); g.fillStyle='#9fb4c8'; g.fillRect(0,28,S,2); });
   T.plank=mk(S,S,(g)=>{ g.fillStyle='#8b949e'; g.fillRect(0,22,S,5); g.fillStyle=lin(g,4,22,[[0,'#d9a15a'],[1,'#9b6630']]); rr(g,0,4,S,18,3); g.fill(); g.strokeStyle='#5c3a17'; g.lineWidth=2; g.stroke(); g.strokeStyle='rgba(92,58,23,.5)'; g.beginPath(); g.moveTo(4,13); g.lineTo(S-4,13); g.stroke(); if(outdoor){ g.fillStyle='#eef6ff'; rr(g,2,0,S-4,7,3); g.fill(); } g.fillStyle='#c9d1d9'; g.beginPath(); g.arc(8,30,4,0,7); g.arc(S-8,30,4,0,7); g.fill(); });
   T.loose=mk(S,S,(g)=>{ g.fillStyle='#8b949e'; g.fillRect(0,22,S,5); g.fillStyle=lin(g,4,22,[[0,'#c48a3a'],[1,'#7a4a1c']]); rr(g,0,4,S,18,3); g.fill(); g.strokeStyle='#4a2a0d'; g.lineWidth=2; g.stroke(); g.strokeStyle='rgba(40,20,8,.6)'; g.beginPath(); g.moveTo(6,8); g.lineTo(18,18); g.moveTo(S-8,7); g.lineTo(S-20,18); g.stroke(); g.fillStyle='#3a2414'; g.fillRect(S/2-2,6,3,14); if(outdoor){ g.fillStyle='rgba(238,246,255,.7)'; rr(g,2,0,S-4,5,3); g.fill(); } });
   T.tray=mk(S,S,(g)=>{ g.fillStyle='#a9b4be'; g.fillRect(0,4,S,4); g.fillRect(0,18,S,4); for(let x=4;x<S;x+=12) g.fillRect(x,4,4,18); g.fillStyle='#151515'; rr(g,0,9,S,5,2); g.fill(); g.fillStyle='#e8762c'; rr(g,0,13,S,4,2); g.fill(); g.strokeStyle='#5b6670'; g.lineWidth=1.5; g.strokeRect(0,4,S,18); });
@@ -144,7 +145,7 @@ let G=null; let sc=1;
 function w2s(wx,wy){ return {x:(wx-(G?G.cam.x:0))*sc, y:(wy-(G?G.cam.y:0))*sc}; }
 const TR=()=>TRADES[save.trade||'el'];
 function startLevel(li,runL){
-  const L=runL||LEVELS[li]; const W=PHYS.parse({map:L.map_rows,wind:L.wind,dark:L.dark,boss:L.boss,sea:L.sea,aurora:L.aurora});
+  const L=runL||LEVELS[li]; const W=PHYS.parse({map:L.map_rows,wind:L.wind,dark:L.dark,boss:L.boss,sea:L.sea,aurora:L.aurora,whiteout:L.whiteout});
   const st=PHYS.newState();
   G={li,L,W,st,f:0,p:null,cam:{x:0,y:0},cp:-1,mode:runL?'run':'plat',tacoGot:new Set(),warpN:0,tagsGot:new Set(),goldGot:new Set(),crates:new Set(),bonus:0,planks:[],plankN:3,deaths:0,hurtN:{},dead:0,shield:0,inv:0,done:0,parts:[],snow:[],t:0,squash:1,sqv:0,blink:0,paused:false,readSigns:new Set(),nodeAnim:{},lampsLit:new Set(),seenNodeHint:false,shake:0,replay:null,ts:TILESETS,windWarn:false,time0:performance.now()};
   TITLE=false; G.perk=REPLAY?null:save.perk; G.shield=G.perk==='termos'?1:0;
@@ -242,8 +243,10 @@ function tick(){
   $('#tAct').classList.toggle('glow',glow);
   if(nn>=0&&!G.seenNodeHint&&!REPLAY){ G.seenNodeHint=true; bubbleKey='node'; bubble(TR().formann,`Trykk ${TR().icon} HANDLING ${isTouch()?'':'(X)'} ved utstyret!`,3500); }
   // wind ui
-  if(W.wind){ const ph=PHYS.windPhase(W,G.f); const show=ph<W.wind.on||ph>W.wind.P-70; if(show) $('#wind').textContent='🌬️ Vindkast!'; $('#wind').classList.toggle('hidden',!show); }
-  if(W.aurora){ const on=PHYS.auroraOn(W,G.f); const ph=G.f%W.aurora.P; const soon=!on&&(W.aurora.P-ph)<60; if(on||soon){ $('#wind').textContent=on?'🌌 Nordlys!':'🌌 Nordlys kommer…'; $('#wind').classList.remove('hidden'); } else if(!W.wind) $('#wind').classList.add('hidden'); }
+  if(W.wind){ const ph=PHYS.windPhase(W,G.f); const show=ph<W.wind.on||ph>W.wind.P-70; if(show) $('#wind').textContent=W.wind.lift?'🌬️ Løft! Hold deg lavt.':'🌬️ Vindkast!'; $('#wind').classList.toggle('hidden',!show); }
+  if(G.p&&G.p.groundSnow){ $('#wind').textContent='🌨 Dyp snø! Hopp deg fram.'; $('#wind').classList.remove('hidden'); }
+  if(W.whiteout&&!(G.p&&G.p.groundSnow)){ $('#wind').textContent='🌫 Hvitvær! Følg lysene.'; $('#wind').classList.remove('hidden'); }
+  if(W.aurora){ const on=PHYS.auroraOn(W,G.f); const ph=G.f%W.aurora.P; const soon=!on&&(W.aurora.P-ph)<60; if(on||soon){ $('#wind').textContent=on?'🌌 Nordlys!':'🌌 Nordlys kommer…'; $('#wind').classList.remove('hidden'); } else if(!W.wind&&!(G.p&&G.p.groundSnow)&&!W.whiteout) $('#wind').classList.add('hidden'); }
   // anim
   G.squash+=(1-G.squash)*0.2; if(G.blink>0) G.blink--; else if(Math.random()<0.006) G.blink=8;
   G.t2=(G.t2||0)+Math.abs(p.vx);
@@ -269,8 +272,8 @@ function drawMid(){
 }
 function tileSpr(T,W,c,r,ch){
   const above=PHYS.tileAt(W,c,r-1);
-  if(ch==='#') return (G.style==='hall'&&r<2)?T.ceil:('#IXST'.includes(above)?T.fill:T.top);
-  if(ch==='I') return T.ice; if(ch==='X') return G.crates.has(r*W.w+c)?T.crateUsed:T.crate; if(ch==='S') return T.vent; if(ch==='T') return T.spring; if(ch==='=') return T.plank; if(ch==='L') return T.loose||T.plank; if(ch==='-') return T.tray; return null;
+  if(ch==='#') return (G.style==='hall'&&r<2)?T.ceil:('#IXSTn'.includes(above)?T.fill:T.top);
+  if(ch==='n') return T.snow; if(ch==='I') return T.ice; if(ch==='X') return G.crates.has(r*W.w+c)?T.crateUsed:T.crate; if(ch==='S') return T.vent; if(ch==='T') return T.spring; if(ch==='=') return T.plank; if(ch==='L') return T.loose||T.plank; if(ch==='-') return T.tray; return null;
 }
 function drawTag(x,y,t){ ctx.save(); ctx.translate(x,y+Math.sin(t*0.08+x)*2.5); ctx.rotate(Math.sin(t*0.05+x)*0.18); ctx.fillStyle='rgba(63,214,139,.25)'; ctx.beginPath(); ctx.arc(0,0,13,0,7); ctx.fill(); shape(ctx,()=>{ ctx.moveTo(-6,-9); ctx.lineTo(6,-9); ctx.lineTo(7,9); ctx.lineTo(-7,9); ctx.closePath(); },'#2fbf6a',1.4); ctx.fillStyle='#0d1722'; ctx.beginPath(); ctx.arc(0,-5,1.8,0,7); ctx.fill(); ctx.fillStyle='#e9fff2'; ctx.fillRect(-4,0,8,1.6); ctx.fillRect(-4,3.5,6,1.6); ctx.restore(); }
 function drawHelmet(x,y,t,col='#ffc94a'){ ctx.save(); ctx.translate(x,y+Math.sin(t*0.07)*3); const s=Math.cos(t*0.06); ctx.fillStyle='rgba(255,201,74,.3)'; ctx.beginPath(); ctx.arc(0,0,18,0,7); ctx.fill(); ctx.scale(Math.max(0.25,Math.abs(s)),1); shape(ctx,()=>{ ctx.moveTo(-11,4); ctx.quadraticCurveTo(-10,-10,0,-11); ctx.quadraticCurveTo(10,-10,11,4); ctx.closePath(); },col); shape(ctx,()=>rr(ctx,-13,3,26,4,2),col,1.3); ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fillRect(-5,-7,4,7); ctx.restore(); }
@@ -311,6 +314,10 @@ function drawDark(W){ if(dk.width!==cv.width||dk.height!==cv.height){ dk.width=c
   ctx.drawImage(dk,0,0); }
 
 
+function drawWhiteout(W){ if(dk.width!==cv.width||dk.height!==cv.height){ dk.width=cv.width; dk.height=cv.height; } dkx.globalCompositeOperation='source-over'; dkx.clearRect(0,0,dk.width,dk.height); dkx.fillStyle='rgba(210,224,236,.78)'; dkx.fillRect(0,0,dk.width,dk.height); const ag=dkx.createLinearGradient(0,0,0,dk.height); ag.addColorStop(0,'rgba(255,255,255,.35)'); ag.addColorStop(1,'rgba(180,198,214,.15)'); dkx.fillStyle=ag; dkx.fillRect(0,0,dk.width,dk.height); dkx.globalCompositeOperation='destination-out';
+  const p=G.p; const R=(G.perk==='lys'?200:130)+(save.trade==='el'?20:0); light(p.x+p.face*30,p.y-30,R,.9); light(p.x,p.y-20,80,.8);
+  W.lamps.forEach((l,i)=>light(l.x+11,l.y-70,G.lampsLit.has(i)?160:80,G.lampsLit.has(i)?1:.5)); W.cps.forEach(c=>light(c.x,c.y-50,70,.7)); if(W.flag) light(W.flag.x,W.flag.y-80,120);
+  ctx.drawImage(dk,0,0); }
 function drawSpark(s){ const on=PHYS.sparkOn(s,G.f,G.st), warn=PHYS.sparkWarn(s,G.f,G.st); const x=s.x,y=s.y;
   ctx.fillStyle='rgba(20,24,30,.85)'; ctx.fillRect(x,y+8,TS,TS-8);
   ctx.fillStyle='#1a1a1a'; for(let i=0;i<3;i++) ctx.fillRect(x+4+i*9,y+14,5,TS-18);
@@ -347,7 +354,7 @@ function drawPlanner(pl){ const m=PHYS.plannerMode(pl,G.f); const ph=((G.f+pl.of
 function drawJT(t){ ctx.save(); ctx.translate(t.x,t.y-18); ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(63,214,139,.75)'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(0,14,16,5,0,0,7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=.6+.3*Math.sin(G.t*0.1); ctx.font='14px sans-serif'; ctx.textAlign='center'; ctx.fillText('⏩',0,0); ctx.restore(); }
 function drawBoss(W){ const B=W.boss, Lb=G.L.boss; const throwing=((G.f%B.P)<12); const hit=G.bossHit>0;
   ctx.save(); ctx.translate(B.x,B.y); if(hit) ctx.translate(Math.sin(G.t*1.3)*3,0); ctx.scale(2,2);
-  drawWorker(ctx,0,0,'boss',Object.assign(npcAnim(-1,false),{air:throwing,vy:-1,htxt:Lb.who==='cm'?'CM':Lb.who==='direktor'?'PD':Lb.who==='sitemgr'?'SM':'IL',htc:'#b3261e',vest:'#ffd23f',body:'#2b3550',tie:true}),'#ffffff'); ctx.restore();
+  drawWorker(ctx,0,0,'boss',Object.assign(npcAnim(-1,false),{air:throwing,vy:-1,htxt:({cm:'CM',direktor:'PD',sitemgr:'SM',installasjonsleder:'IL',hmsleder:'HMS',planlegger:'PL',brannvakt:'BR',mc:'MC',kvalitet:'KV'})[Lb.who]||'SJ',htc:'#b3261e',vest:'#ffd23f',body:'#2b3550',tie:true}),'#ffffff'); ctx.restore();
   const n=popc(G.st.docs), N=W.docs.length; ctx.save(); ctx.translate(B.x,B.y-112); shape(ctx,()=>rr(ctx,-62,-14,124,22,8),'rgba(9,22,38,.92)',1.5); ctx.fillStyle='#ffc94a'; ctx.font='900 9px Nunito'; ctx.textAlign='center'; ctx.fillText(PEOPLE[Lb.who].r.toUpperCase(),0,-2); for(let i=0;i<N;i++){ ctx.fillStyle=i<n?'#3fd68b':'rgba(255,255,255,.25)'; ctx.fillRect(-52+i*(104/N),2,104/N-3,4); } ctx.restore();
   if(PHYS.docsDone(W,G.st)){ ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.fillText('✅',B.x,B.y-130+Math.sin(G.t*0.1)*3); } }
 function drawBossCard(W){ const B=W.boss, Lb=G.L.boss; const sx=w2s(B.x,B.y).x; if(sx<CW-30) return; const k=DPR, P=PEOPLE[Lb.who]; const w=210*k, h=64*k, x=cv.width-w-10*k, y=(CH>CW?120:62)*k;
@@ -383,7 +390,7 @@ function draw(){
   W.jt.forEach(drawJT); W.planners.forEach(drawPlanner); W.patrols.forEach(drawPatrol); W.tacos.forEach((t,i)=>{ if(!G.tacoGot.has(i)) drawTaco(t); }); W.docs.forEach((d,i)=>{ if(!(G.st.docs&(1<<i))) drawDoc(d,i,G.st.docs===(1<<i)-1); }); if(W.boss) drawBoss(W);
   drawPlayer(); W.gulls.forEach(drawGull); if(W.boss) PHYS.bossItems(W,G.f).forEach(drawItem); drawParts();
   ctx.setTransform(1,0,0,1,0,0);
-  if(W.dark) drawDark(W);
+  if(W.whiteout) drawWhiteout(W); else if(W.dark) drawDark(W);
   drawSnow(W);
   if(W.boss) drawBossCard(W);
   const vr=Math.max(cv.width,cv.height); const vg=ctx.createRadialGradient(cv.width/2,cv.height/2,vr*0.4,cv.width/2,cv.height/2,vr*0.8); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.45)'); ctx.fillStyle=vg; ctx.fillRect(0,0,cv.width,cv.height);
@@ -410,7 +417,7 @@ function title(){
   ui(`<div class="scr"><div class="shade" style="background:linear-gradient(180deg,rgba(5,12,24,.05),rgba(5,12,24,.25) 40%,rgba(5,12,24,.85))"></div><div class="center modes-wrap">
   <div class="logo">Øya<small>Livet på Melkøya</small></div>
   <div class="modes">
-   <button class="mode" id="mPlat"><span class="me">🏃</span><b>Plattform</b><small>Dag 1 og 2: 6 baner + 4 sjefer</small></button>
+   <button class="mode" id="mPlat"><span class="me">🏃</span><b>Plattform</b><small>Full rotasjon: 14 dager, så 21 fri</small></button>
    <button class="mode" id="mStory"><span class="me">📖</span><b>Historie</b><small>Velg fag og ta valgene</small></button>
    <button class="mode" id="mArc"><span class="me">🎯</span><b>Arcade</b><small>Minispill fra fagene</small></button>
    <button class="mode" id="mRun"><span class="me">🚌</span><b>Rekk bussen!</b><small>Ny bane + køen + Setebeltet!</small></button>
@@ -440,41 +447,58 @@ function tradeSelect(next){
 }
 function dayOf(l){ return l.day||1; }
 function dayIdx(d){ return LEVELS.map((l,i)=>i).filter(i=>dayOf(LEVELS[i])===d); }
-function day2open(){ if(save.unlockDay2||Q.has('dag2')) return true; return dayIdx(1).every(i=>save.lv[LEVELS[i].id]&&save.lv[LEVELS[i].id].done); }
+function maxDay(){ return Math.max(...LEVELS.map(dayOf)); }
+function dayOpen(d){
+  d=+d; if(!(d>=1)) return false; if(d<=1) return true;
+  if(save.unlockAll||Q.has('alle')) return true;
+  if((save.unlockDay2||Q.has('dag2'))&&d<=2) return true;
+  const q=+(Q.get('dag')||0); if(q&&d<=q) return true;
+  if(save.unlockDay&&d<=save.unlockDay) return true;
+  return dayIdx(d-1).every(i=>save.lv[LEVELS[i].id]&&save.lv[LEVELS[i].id].done);
+}
+function day2open(){ return dayOpen(2); }
+const MAPBG={1:'map_bg',2:'lvl8_bg',3:'lvl9_bg',4:'lvl5_bg',5:'lvl2_bg',6:'lvl1_bg',7:'lvl4_bg',8:'lvl3_bg',9:'lvl9_bg',10:'lvl5_bg',11:'lvl6_bg',12:'lvl2_bg',13:'lvl10_bg',14:'lvl12_bg'};
 let mapTab=1;
 function worldMap(tab){
   stopGame(); TITLE=false; NAV.set({back:title, home:title});
+  if(Q.has('alle')&&!save.unlockAll){ save.unlockAll=true; persist(); }
   if(Q.has('dag2')&&!save.unlockDay2){ save.unlockDay2=true; persist(); }
-  const open2=day2open();
+  const qdag=+(Q.get('dag')||0);
+  if(qdag>=1&&(!save.unlockDay||save.unlockDay<qdag)){ save.unlockDay=qdag; persist(); }
+  const MD=maxDay();
   const done=i=>!!(save.lv[LEVELS[i].id]&&save.lv[LEVELS[i].id].done);
   if(tab==null){
-    if(mapTab===1||mapTab===2) tab=mapTab;
-    else { const d2todo=open2&&dayIdx(2).some(i=>!done(i)); const d1done=dayIdx(1).every(done); tab=(d2todo&&d1done)?2:1; }
+    if(mapTab>=1&&mapTab<=MD&&dayOpen(mapTab)) tab=mapTab;
+    else { tab=1; for(let d=1;d<=MD;d++){ if(dayOpen(d)&&dayIdx(d).some(i=>!done(i))){ tab=d; break; } if(dayOpen(d)) tab=d; } }
   }
-  if(tab===2&&!open2) tab=1;
+  tab=+tab; if(!dayOpen(tab)){ let t=1; for(let d=1;d<=MD;d++) if(dayOpen(d)) t=d; tab=t; }
   mapTab=tab;
   const idxs=dayIdx(tab);
   const list=idxs.map(i=>LEVELS[i]);
   const land=CW>CH;
-  const topPad=land?72:118; const botPad=land?96:186;
+  const topPad=land?108:168; const botPad=land?96:186;
   const mw=CW, mh=Math.max(200,CH-topPad-botPad), left=0, top=topPad;
   const tr=TRADES[save.trade];
-  let next=-1; for(const i of idxs){ if(!done(i)&&(i===idxs[0]||done(i-1)||(tab===2&&i===idxs[0]&&open2))){ next=i; break; } }
+  const open=dayOpen(tab);
+  const bg=MAPBG[tab]||'map_bg';
+  let next=-1; for(const i of idxs){ if(!done(i)&&(i===idxs[0]||done(idxs[idxs.indexOf(i)-1])||(i===idxs[0]&&open))){ next=i; break; } }
   const nodes=idxs.map((i,k)=>{ const l=LEVELS[i], lv=save.lv[l.id]||{};
-    const lock=tab===2&&!open2?true:(k>0&&!done(idxs[k-1]));
+    const lock=!open||(k>0&&!done(idxs[k-1]));
     const nPlat=idxs.slice(0,k).filter(j=>!LEVELS[j].boss).length;
     return `<button class="node ${lock?'lock':''} ${i===next?'next':''} ${l.boss?'boss':''}" data-i="${i}" style="left:${l.map[0]*100}%;top:${l.map[1]*100}%"><div class="dot">${lock?'🔒':l.boss?'👔':nPlat+1}</div><div class="lbl">${l.name}</div><div class="st">${'⭐'.repeat(lv.stars||0)}${'☆'.repeat(3-(lv.stars||0))}</div></button>`; }).join('');
-  const tabs=`<div class="daytabs"><button class="dtab ${tab===1?'on':''}" id="d1">Dag 1</button><button class="dtab ${tab===2?'on':''} ${open2?'':'dim'}" id="d2">${open2?'Dag 2':'Dag 2 🔒'}</button></div>`;
-  ui(`<div class="scr" style="background:#0b1b2c"><div class="map" style="background-image:url(${IMG(tab===2?'lvl8_bg':'map_bg')});filter:blur(14px) brightness(.5);transform:scale(1.1)"></div>
-  <div style="position:absolute;left:${left}px;top:${top}px;width:${mw}px;height:${mh}px;background:url(${IMG(tab===2?'lvl8_bg':'map_bg')}) center/100% 100%;border-radius:${mw<CW?16:0}px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><polyline points="${list.map(l=>l.map[0]*100+','+l.map[1]*100).join(' ')}" fill="none" stroke="#ffc94a" vector-effect="non-scaling-stroke" style="stroke-width:4px;stroke-dasharray:8 8;opacity:.85"/></svg>${nodes}<button type="button" id="egStar" class="egstar ${save.gud?'on':''}" style="left:16%;top:11%" aria-label="★"><span>★</span></button></div>
-  <div class="maptop"><span class="d">${tabs} · Melkøya</span><span>⭐ ${totalStars()}/${LEVELS.length*3} · 🏷️ ${save.tags}</span></div>
+  const tabs=`<div class="daystrip" id="daystrip">${Array.from({length:MD},(_,i)=>{ const d=i+1, op=dayOpen(d); return `<button type="button" class="dtab ${tab===d?'on':''} ${op?'':'dim'}" data-d="${d}">${op?'Dag '+d:'Dag '+d+' 🔒'}</button>`; }).join('')}</div>`;
+  ui(`<div class="scr" style="background:#0b1b2c"><div class="map" style="background-image:url(${IMG(bg)});filter:blur(14px) brightness(.5);transform:scale(1.1)"></div>
+  <div style="position:absolute;left:${left}px;top:${top}px;width:${mw}px;height:${mh}px;background:url(${IMG(bg)}) center/100% 100%;border-radius:${mw<CW?16:0}px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><polyline points="${list.map(l=>l.map[0]*100+','+l.map[1]*100).join(' ')}" fill="none" stroke="#ffc94a" vector-effect="non-scaling-stroke" style="stroke-width:4px;stroke-dasharray:8 8;opacity:.85"/></svg>${nodes}<button type="button" id="egStar" class="egstar ${save.gud?'on':''}" style="left:16%;top:11%" aria-label="★"><span>★</span></button></div>
+  <div class="maptop"><span class="d">Rotasjon · 14 + 21 fri</span><span>⭐ ${totalStars()}/${LEVELS.length*3} · 🏷️ ${save.tags}</span></div>
+  ${tabs}
   <div class="mapbar"><div class="me"><img src="${IMG(tr.img)}" alt="">${tr.name}<small style="color:var(--muted)">&nbsp;${tr.fag}</small></div>
   <div class="helm">${HELMETS.map((h,i)=>`<button data-h="${i}" class="${i===save.helmet?'sel':''} ${helmOk(h)?'':'lock'}" style="background:${h.c}" title="${h.n}${helmOk(h)?'':' – '+helmNeed(h)}">${helmOk(h)?'':'🔒'}</button>`).join('')}</div>
-  <span class="sp"></span>${open2?'':`<button class="sbtn" id="bUnlock">Lås opp Dag 2 (test)</button>`}<button class="sbtn" id="bSnd">${save.sound?'🔊':'🔇'}</button><button class="sbtn" id="bMus">${save.music?'🎵':'🎵̸'}</button><button class="sbtn" id="bCtl">❔</button><button class="sbtn" id="bTr">Bytt fag</button></div></div>`);
-  document.querySelectorAll('.node[data-i]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(b.classList.contains('lock')){ SFX.bump(); if(tab===2&&!open2) floaterUI(b,'Fullfør Dag 1, eller bruk testknappen'); return; } SFX.tap(); preLevel(i); });
+  <span class="sp"></span>${save.unlockAll?'':`<button class="sbtn" id="bUnlock">Lås opp alle dager (test)</button>`}<button class="sbtn" id="bSnd">${save.sound?'🔊':'🔇'}</button><button class="sbtn" id="bMus">${save.music?'🎵':'🎵̸'}</button><button class="sbtn" id="bCtl">❔</button><button class="sbtn" id="bTr">Bytt fag</button></div></div>`);
+  const onTab=document.querySelector('.dtab.on'); if(onTab) onTab.scrollIntoView({inline:'center',block:'nearest',behavior:'instant'});
+  document.querySelectorAll('.node[data-i]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(b.classList.contains('lock')){ SFX.bump(); floaterUI(b, open?'Fullfør banen før, eller bruk testknappen':'Fullfør dagen før, eller bruk testknappen'); return; } SFX.tap(); preLevel(i); });
   document.querySelectorAll('.helm button').forEach(b=>b.onclick=()=>{ const h=HELMETS[+b.dataset.h]; if(!helmOk(h)){ SFX.bump(); floaterUI(b,helmNeed(h)); return; } save.helmet=+b.dataset.h; persist(); SFX.tap(); worldMap(tab); });
-  on('#d1',()=>worldMap(1)); on('#d2',()=>{ if(!open2){ SFX.bump(); return; } worldMap(2); });
-  on('#bUnlock',()=>{ save.unlockDay2=true; persist(); SFX.star(); worldMap(2); });
+  document.querySelectorAll('.dtab[data-d]').forEach(b=>b.onclick=()=>{ const d=+b.dataset.d; if(!dayOpen(d)){ SFX.bump(); return; } worldMap(d); });
+  on('#bUnlock',()=>{ save.unlockAll=true; persist(); SFX.star(); worldMap(tab); });
   on('#egStar',()=>{ if(gudOn()){ setGud(false); worldMap(tab); return; } gudReveal(tab); });
   on('#bHome',title); on('#bTr',()=>tradeSelect(()=>worldMap(tab))); on('#bSnd',()=>{ save.sound=!save.sound; persist(); worldMap(tab); }); on('#bMus',()=>{ save.music=!save.music; persist(); if(musicGain) musicGain.gain.value=save.music?.22:0; worldMap(tab); }); on('#bCtl',()=>controlsHelp(()=>worldMap(tab)));
 }
@@ -536,6 +560,21 @@ addEventListener('blur',()=>{ if(G&&!G.paused&&!G.done&&!REPLAY) togglePause(); 
 function adBtn(base,where){ if(!(window.OyaAds&&OyaAds.available())||base<=0) return ''; return `<div class="row"><button class="btn gold" id="rAd">🎬 Doble taggene (+${base}) – se reklame</button></div>`; }
 function wireAd(base,refresh){ on('#rAd',async()=>{ const b=$('#rAd'); if(!b||b.disabled) return; b.disabled=true; b.textContent='Laster reklame …'; const ok=await OyaAds.rewarded();
   if(ok){ save.tags+=base; persist(); b.textContent=`✔ +${base} tagger!`; SFX.star(); refresh&&refresh(); } else { b.textContent='Ingen reklame akkurat nå'; } }); }
+
+function showEnding(){
+  stopGame(); TITLE=false; NAV.set({back:()=>worldMap(maxDay()), home:title});
+  ui(`<div class="scr endscr" style="background:#0b1b2c"><div class="map" style="background-image:url(${IMG('lvl11_bg')});filter:blur(8px) brightness(.55);transform:scale(1.08)"></div>
+  <div class="endcard"><img class="endart" src="${IMG('lvl11_bg')}" alt="">
+  <h2>21 dager fri!</h2>
+  <div class="sub">Kasper og Ulrik vinker fra trappa. Rotasjonen er over – 14 dager bak deg, og tre uker hjemme foran deg.</div>
+  <div class="credits"><div class="ch">Øya – Livet på Melkøya</div><div>HENDTAS</div>
+  <div class="sub">Fiktive personer og firma. Uoffisielt spill, ikke et offisielt anleggsprodukt.</div>
+  <div class="clist">Takk til alle som holdt ut rotasjonen – fra brannvakt til planlegger, fra kantine til kai.</div>
+  <div class="sub">Versjon ${CFG.version}</div></div>
+  <div class="row"><button class="btn sec" id="eMap">🗺 Kart</button><button class="btn sec" id="eMenu">⌂ Meny</button><button class="btn" id="eAgain">Spill igjen ▶</button></div></div></div>`);
+  on('#eMap',()=>worldMap(maxDay())); on('#eMenu',title); on('#eAgain',()=>preLevel(0));
+}
+
 function finishLevel(){
   if(G.mode==='run') return finishRun();
   const W=G.W, L=G.L; G.paused=true; ['#touch','#wind'].forEach(s=>$(s).classList.add('hidden')); hideBubble();
@@ -547,7 +586,8 @@ function finishLevel(){
   const secs=Math.round(G.f/60);
   const lastAll=G.li===LEVELS.length-1;
   const lastDay=!LEVELS.slice(G.li+1).some(x=>dayOf(x)===dayOf(L));
-  const dayMsg=lastAll?`<div class="sub" style="color:var(--green)">Dag 2 fullført! Rotasjonen er unnagjort. Godt jobba. 🌌</div>`:(lastDay&&dayOf(L)===1?`<div class="sub" style="color:var(--green)">Dag 1 fullført! I morgen venter mer krise – og Prosjektdirektøren.</div>`:'');
+  const teasers={1:'Dag 1 fullført! I morgen venter mer krise – og Prosjektdirektøren.',2:'Dag 2 unnagjort. Uka er i gang – og snøen ligger dypere.',3:'Første uke i snøen er i gang. I morgen kommer HMS-runden…',4:'HMS-runden er unnagjort. Kantina vinker med vafler.',5:'Mett og klar. Planen har visst endret seg igjen.',6:'Gantten er oppdatert. Onsdag lukter litt av lekkasje…',7:'Ventilen er stengt. I morgen er det brannøvelse i kuling.',8:'Øvelsen er over. Fokksnøen bygger seg opp.',9:'Du fant veien gjennom drevet. Midtrotasjonen banker på.',10:'Punchlista er lukket. Nå er det A-punch mot overlevering.',11:'Lista krymper. Kvalitet vil ha papirene i orden.',12:'Papirene er i orden. Det er på tide å pakke sammen.',13:'Sekkene er pakket. I morgen: crew change og flyet hjem.'};
+  const dayMsg=lastAll?`<div class="sub" style="color:var(--green)">Rotasjonen er ferdig. 21 dager fri venter! 🏠</div>`:(lastDay&&teasers[dayOf(L)]?`<div class="sub" style="color:var(--green)">${teasers[dayOf(L)]}</div>`:'');
   const box=document.createElement('div'); box.className='modal'; box.innerHTML=`<div class="panel"><h3>MC-flagget nådd! 🏁</h3><div class="sub">${L.name}</div>
   <div class="stars">${s.map((o,i)=>`<span class="${o?'on':''}" style="animation-delay:${0.2+i*0.3}s">⭐</span>`).join('')}</div>
   <div class="res"><div>🏷️ ${tagN}/${tagT}<small>${s[2]?'✔ 80 %+':'mål: 80 %'}</small></div>${W.docs.length?`<div>📄 ${W.docs.length}/${W.docs.length}<small>signert</small></div>`:`<div>⛑️ ${gold}/${W.gold.length}<small>gullhjelmer</small></div>`}<div>⏱ ${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}<small>${G.deaths} smell</small></div></div>
@@ -555,20 +595,24 @@ function finishLevel(){
   ${say((STORY[L.id]&&STORY[L.id].post)||[])}
   ${unlocked.map(h=>`<div class="sub" style="color:var(--gold)">Ny hjelm låst opp: ${h.n}! 🎉</div>`).join('')}
   ${dayMsg}
-  <div class="row"><button class="btn sec" id="rAgain">↻ Igjen</button><button class="btn sec" id="rMap">🗺 Kart</button>${lastAll?'':`<button class="btn" id="rNext">Neste ▶</button>`}</div>${adBtn(tagN+G.bonus)}</div>`;
+  <div class="row"><button class="btn sec" id="rAgain">↻ Igjen</button><button class="btn sec" id="rMap">🗺 Kart</button>${lastAll?`<button class="btn" id="rHome">21 dager fri! ▶</button>`:`<button class="btn" id="rNext">Neste ▶</button>`}</div>${adBtn(tagN+G.bonus)}</div>`;
   $('#ui').appendChild(box); NAV.set({back:()=>worldMap(dayOf(L)), home:title});
   s.forEach((o,i)=>{ if(o) setTimeout(SFX.star,250+i*300); });
-  wireAd(tagN+G.bonus); on('#rAgain',()=>startLevel(G.li)); on('#rMap',()=>worldMap(dayOf(L))); on('#rNext',()=>preLevel(G.li+1));
+  wireAd(tagN+G.bonus); on('#rAgain',()=>startLevel(G.li)); on('#rMap',()=>worldMap(dayOf(L))); on('#rNext',()=>preLevel(G.li+1)); on('#rHome',showEnding);
 }
 /* ---------- boot ---------- */
+if(Q.has('alle')){ save.unlockAll=true; persist(); }
 if(Q.has('dag2')){ save.unlockDay2=true; persist(); }
+if(Q.has('dag')){ const n=+Q.get('dag')||0; if(n>=1){ save.unlockDay=Math.max(save.unlockDay||0,n); persist(); } }
 if(Q.has('gud')){ save.gud=true; save.seenGud=true; persist(); }
 const PLAY=Q.get('play');
 if(REPLAY){ save.trade=Q.get('trade')||save.trade||'el'; save.seenCtrl=true; const i=LEVELS.findIndex(l=>l.id===REPLAY); window.__replay={result:'running'}; startLevel(Math.max(0,i)); }
 else if(PLAY){ save.trade=Q.get('trade')||save.trade||'el'; save.seenCtrl=true; if(!save.trade) save.trade='el'; const i=LEVELS.findIndex(l=>l.id===PLAY); startLevel(Math.max(0,i)); }
+else if(Q.has('dag')){ if(!save.trade) save.trade='el'; worldMap(+Q.get('dag')||1); }
+else if(Q.has('alle')){ if(!save.trade) save.trade='el'; worldMap(); }
 else if(Q.has('dag2')){ if(!save.trade) save.trade='el'; worldMap(2); }
 else title();
 addEventListener('resize',()=>{ if(!G&&$('.map')) worldMap(); });
 addEventListener('pageshow',e=>{ if(e.persisted&&!G) location.reload(); });
-window.__oya={get G(){return G;},LEVELS,day2open,worldMap,preLevel,startLevel,keys,inp,gudOn,setGud};
+window.__oya={get G(){return G;},LEVELS,day2open,dayOpen,worldMap,preLevel,startLevel,keys,inp,gudOn,setGud,showEnding};
 })();

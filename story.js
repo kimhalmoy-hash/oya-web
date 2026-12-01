@@ -1,5 +1,5 @@
 /* Øya v2 – innhold. Alle personer er oppdiktet. Firmanavn samlet i CFG. */
-const CFG={operator:'Operatøren',main:'Hovedentreprenøren',civil:'Nordbetong',version:'1.0.11'};
+const CFG={operator:'Operatøren',main:'Hovedentreprenøren',civil:'Nordbetong',version:'1.0.12'};
 const PEOPLE={
   hmsleder:{n:'Bente',r:'HMS-leder',img:'n_hmsleder'},
   miljo:{n:'Sindre',r:'Miljørådgiver',img:'n_miljo'},
@@ -70,7 +70,55 @@ const STORY={
   l7:{pre:[['hms','Skip ved kai, kran i sving og glatte dekkplater. Polarnatt.'],['installasjonsleder','Se etter skyggen under lasta. Vent til kroken svinger unna, så går du.']],
       post:[['cm','Lasta er i ro, dekket er bak deg. Bra timing.']]},
   b4:{pre:[['sitemgr','Siste etappe tilbake til brakka. Mørkt – men nordlyset viser veien av og til.'],['sitemgr','Når du er framme, lukker vi de siste punktene. Overtid, ja. Men vi går hjem.']],
-      post:[['sitemgr','Ferdig. Brakka lyser, nordlyset står, og du får gå av skiftet. Godt jobba. 🌌'],['direktor','To dager, og du holder hodet kaldt. Vi ses i rotasjonen.']]}
+      post:[['sitemgr','Ferdig. Brakka lyser, nordlyset står, og du får gå av skiftet. Godt jobba. 🌌'],['direktor','To dager, og du holder hodet kaldt. Vi ses i rotasjonen.']]},
+  l8:{pre:[['formann','Ny uke. Snøen har lagt seg i gangveiene over natten.'],['hvo','Dyp snø er tung, men ufarlig. Hopp deg fram – det går fortere enn å vasse.']],
+      post:[['formann','Første økt i snøen er unnagjort. Gangveiene venter fortsatt.']]},
+  l9:{pre:[['formann','Gangveiene er fylt igjen. Hopp, ikke vasse, og ta den høye kanten.'],['hms','Is under snøen lenger fram. Kort skritt.']],
+      post:[['hvo','Gjennom drevet. I morgen kommer Bente på uanmeldt vernerunde.']]},
+  l10:{pre:[['hmsleder','Bente her. Uanmeldt runde i dag – hjelm på, og les tavlene.'],['hvo','Vanlig runde først. Så kommer lista.']],
+      post:[['hmsleder','Bra start. Nå tar vi punktene mine, ett for ett.']]},
+  b5:{pre:[['hmsleder','Fem punkter: hjelm, AT, rømningsvei, ryddig gang og SJA.'],['hmsleder','Hopp unna avvikene – de kommer i flokk, akkurat som folk som «bare skulle».']],
+      post:[['hmsleder','Walkdown ferdig. Bra HMS. Kantina vinker med vafler i morgen.']]},
+  l11:{pre:[['kantine','Snarvei via kantina! Gulvet er nypedd, og måkene har fått nyss om vaflene.'],['formann','Wenche styrer her. Vent til måka snur.']],
+      post:[['kantine','Vafler unnagjort. Ta med deg roen ut igjen – eller det som er igjen av den.']]},
+  l12:{pre:[['kantine','Etter maten er det alltid noen som sliter med å holde øynene åpne.'],['miljo','Måkene følger matpakka ut. De gir seg til slutt.']],
+      post:[['planlegger','Lunsjen tok litt lenger enn gantten tillater. I morgen er ruta endret. Igjen.']]},
+  l13:{pre:[['planlegger','Ruta er endret. Følg den grønne revisjonen – eller hopp over meg.'],['planlegger2','Plattformen beveger seg. Vent, hopp, later som det sto i planen.']],
+      post:[['planlegger','Ny rute unnagjort. Nå vil jeg ha milepælene i rett rekkefølge. 📊']]},
+  b6:{pre:[['planlegger','Seks milepæler, og jeg har allerede en revisjon på lur.'],['planlegger','Samle papirene, hopp over planendringene, og late som gantten lever.']],
+      post:[['planlegger','Planen er oppdatert. For nå. Onsdag lukter visst litt av lekkasje…']]},
+  l14:{pre:[['formann_ror','Noen lot en ventil stå åpen. Gjett hvem som får vasse i damp.'],['hvo','Damp i pulser. Vent til den legger seg, så løp. Mekaniker? Steng med HANDLING.']],
+      post:[['formann_ror','Lekkasjen er merket. Neste: den er fortsatt der. Nesten stengt, som vi sier.']]},
+  l15:{pre:[['formann_ror','Ventilen er nesten stengt. «Nesten» teller visst ikke i rørgata.'],['hvo','Høy vei er tørrere. Ta plattformen om dampen står.']],
+      post:[['mc','Ventilen er stengt, ruta ryddet. I morgen er det brannøvelse i kuling.']]},
+  l16:{pre:[['brannvakt','Brannøvelse i kuling. Ole, også kalt Slukkern. Følg lysene, ikke vinden.'],['hvo','Når det løfter, vent. Hold deg lavt til kastet legger seg.']],
+      post:[['brannvakt','Listene er unnagjort. Nå tar vi postene – og så er øvelsen over.']]},
+  b7:{pre:[['brannvakt','Fem poster: slukker, utgang, alarm, møteplass og SJA.'],['brannvakt','Hopp unna «røyken» min, og ikke løp i blinde.']],
+      post:[['brannvakt','Øvelsen er over. Alle ut! Fokksnøen bygger seg opp til i morgen.']]},
+  l17:{pre:[['hvo','Fokksnø og hvitvær. Følg lyktestolpene – de er den eneste veien hjem.'],['formann','Hopp i snøen, ikke vasse. Oppe i drevet ligger det mer.']],
+      post:[['sitemgr','Du fant lysene. Under drevet er det stille. Og så plutselig ikke.']]},
+  l18:{pre:[['formann','Under drevet er det stille. Følg lysene, og ta den øvre kanten.'],['hms','Hullet er der fortsatt, bare hvitt. Ikke stol på bakken du ikke ser.']],
+      post:[['sitemgr','Gjennom drevet. Midtrotasjonen banker på – og lista til Lene vokser.']]},
+  l19:{pre:[['mc','Velkommen til midtrotasjonen. Lista mi heter Punch-Lene, og den vokser.'],['hvo','Fallende greier: se etter rød skygge, vent til det har landet.']],
+      post:[['sitemgr','Halvveis er tyngst. Pust. Nå lukker vi punktene, ett for ett.']]},
+  b8:{pre:[['mc','Sju A-punch, og jeg lover at lista ikke vokser mens du løper. Jeg lover nesten.'],['mc','Hopp unna nye punkter, samle de gamle. Så puster vi.']],
+      post:[['mc','Siste punch lukket. Vi kan puste. I morgen er det A-punch mot overlevering.']]},
+  l20:{pre:[['teamlead_mek','Mot overlevering, inne i modulen igjen. Lavt under taket – du dukker av deg selv.'],['formann','Hopp bare der taket er høyt nok. Ellers går du hukende gjennom.']],
+      post:[['feltingenior','Gjennom modulen uten å slå hodet. Nesten. Lista krymper.']]},
+  l21:{pre:[['mc','A-punch i kø. Én kasse, én damp, én grøft. Ikke ta dem samtidig.'],['hvo','Gnisten går i pulser. Vent, eller slå av med HANDLING om du er elektriker.']],
+      post:[['kvalitet','Pent tempo. I morgen vil jeg ha papirene i samme orden.']]},
+  l22:{pre:[['kvalitet','Marit her. Jeg vil ha papirene i orden før runden. Ingen snarveier i mappa.'],['formann','Vanlige hopp, vanlige tagger. I dag er det system som gjelder.']],
+      post:[['kvalitet','Mappa er ryddig. Nå tar vi skjemaene, ett for ett.']]},
+  b9:{pre:[['kvalitet','Seks skjema: sjekkliste, avvik, sporbarhet, signatur, revisjon og et stempel.'],['kvalitet','Hopp unna rotet – jeg hater rot.']],
+      post:[['kvalitet','Papirene er i orden. Signert! Det er på tide å pakke sammen.']]},
+  l23:{pre:[['sitemgr','Siste skift. Sekkene skal ut av brakka, og koffertene står i veien.'],['formann','Bagasje er bare kasser med følelser. Samme hopp som alltid.']],
+      post:[['kantine','Wenche pakker også. Vaflene får du hjemme. Nesten lovet.']]},
+  l24:{pre:[['sitemgr','Siste runde i brakka. Sjekk under køya, og ikke glem laderen i stikkontakten.'],['hvo','Is ved utgangen. Typisk. Ett hopp, så er du ute.']],
+      post:[['direktor','Bra rotasjon. I morgen: crew change og flyet hjem.']]},
+  l25:{pre:[['sitemgr','Crew change. Bussen venter, skipet ligger ved kai, og kroken svinger ennå.'],['hms','Glatte dekkplater og kran i sving. Se etter skyggen, vent, så gå.']],
+      post:[['vakt','Porten er passert. Flyet står klart – kort vei over tarmacen.']]},
+  l26:{pre:[['sitemgr','Flyet står klart. Kort vei – og så er rotasjonen over.'],['sitemgr','Når du tar flagget, venter 21 dager fri. Kasper og Ulrik vinker allerede.']],
+      post:[['sitemgr','Framme. 14 dager bak deg, tre uker hjemme foran deg. Godt jobba.']]}
 };
 const HURT={
   hvo:['hvo','Hei hei! Sperret sone uten AT? Tilbake til tavla, venn. 😄','Tips: Vent til HVO snur ryggen til – eller gå en annen vei.'],
@@ -89,7 +137,12 @@ const BOSSLINE={
   installasjonsleder:['AT – signert! ✍️','SJA – signert! To igjen… nei, én!','Sjekklista! Alt signert!'],
   cm:['A-punch 1 lukket!','A-punch 2 – bra!','Halvveis! Jeg har flere action items…','Nesten! Én igjen!','Alle lukket! MC kan signeres!'],
   direktor:['Punch 1 – bra start!','To! Tempo, men trygt.','Tre, fire… jeg har flere.','Halvveis. Krisen er ekte.','Fem lukket!','Seks – hold følge!','Nesten! Én igjen!','Alle åtte lukket. Walkdown ferdig!'],
-  sitemgr:['Første punkt i mørket.','To. Brakka venter.','Halvveis. Nordlyset hjelper.','Fire. Ikke løp i blinde.','Nesten hjem!','Siste punkt lukket. Skiftet er over.']
+  sitemgr:['Første punkt i mørket.','To. Brakka venter.','Halvveis. Nordlyset hjelper.','Fire. Ikke løp i blinde.','Nesten hjem!','Siste punkt lukket. Skiftet er over.'],
+  hmsleder:['Første avvik notert.','To! Hjelm på, godt.','Halvveis. Jeg har mer på lista.','Nesten ferdig – én runde til.','Walkdown ferdig. Bra HMS!'],
+  planlegger:['Milepæl 1!','Revisjon 2 er inne.','Tre. Planen lever, så vidt.','Halvveis i gantten.','Fem – hold tempoet.','Planen er oppdatert. For nå.'],
+  brannvakt:['Første slukker sjekket!','To. Utgang fri.','Halvveis. Ikke løp i røyken.','Nesten – én post igjen.','Øvelsen er over. Alle ut!'],
+  mc:['A-punch 1.','To på lista.','Tre. Lista vokser visst.','Halvveis. Pust.','Fem lukket!','Nesten – én igjen.','Siste punch lukket. Vi kan puste.'],
+  kvalitet:['Første skjema i orden.','To. Stempelet er med.','Tre – avvik lukket.','Halvveis i mappa.','Fem. Nesten i mål.','Papirene er i orden. Signert!']
 };
 const PLANLINE={skip:[['planlegger','Planendring: du er foran planen! Snarvei! ⏩'],['planlegger2','Materiellet kom tidlig! Hopp rett videre. ⏩']],
   back:[['planlegger','Ny revisjon av planen! Tilbake til start. ⏪ Beklager!'],['planlegger2','Øh… planen ble endret igjen. Start på nytt? ⏪']]};
