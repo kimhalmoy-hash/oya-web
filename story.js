@@ -1,5 +1,5 @@
 /* Øya v2 – innhold. Alle personer er oppdiktet. Firmanavn samlet i CFG. */
-const CFG={operator:'Operatøren',main:'Hovedentreprenøren',civil:'Nordbetong',version:'1.0.12'};
+const CFG={operator:'Operatøren',main:'Hovedentreprenøren',civil:'Nordbetong',version:'1.0.13'};
 const PEOPLE={
   hmsleder:{n:'Bente',r:'HMS-leder',img:'n_hmsleder'},
   miljo:{n:'Sindre',r:'Miljørådgiver',img:'n_miljo'},
@@ -117,7 +117,7 @@ const STORY={
       post:[['direktor','Bra rotasjon. I morgen: crew change og flyet hjem.']]},
   l25:{pre:[['sitemgr','Crew change. Bussen venter, skipet ligger ved kai, og kroken svinger ennå.'],['hms','Glatte dekkplater og kran i sving. Se etter skyggen, vent, så gå.']],
       post:[['vakt','Porten er passert. Flyet står klart – kort vei over tarmacen.']]},
-  l26:{pre:[['sitemgr','Flyet står klart. Kort vei – og så er rotasjonen over.'],['sitemgr','Når du tar flagget, venter 21 dager fri. Kasper og Ulrik vinker allerede.']],
+  l26:{pre:[['sitemgr','Flyet står klart. Kort vei – og så er rotasjonen over.'],['sitemgr','Når du tar flagget, venter 21 dager fri. God tur hjem.']],
       post:[['sitemgr','Framme. 14 dager bak deg, tre uker hjemme foran deg. Godt jobba.']]}
 };
 const HURT={

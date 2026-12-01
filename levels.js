@@ -1970,7 +1970,7 @@ const LEVELS=[
       ],
       [
         "sitemgr",
-        "Når du tar flagget, venter 21 dager fri. Kasper og Ulrik vinker allerede."
+        "Når du tar flagget, venter 21 dager fri. God tur hjem."
       ]
     ],
     "map_rows": [

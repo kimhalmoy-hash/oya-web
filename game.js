@@ -12,6 +12,7 @@ const images={}; function img(n){ if(!images[n]){ const i=new Image(); i.src=IMG
 const SK='oya2';
 let save=JSON.parse(localStorage.getItem(SK)||'null')||{trade:null,perk:'brodder',helmet:0,lv:{},tags:0,sound:true,music:true,seenCtrl:false};
 const persist=()=>localStorage.setItem(SK,JSON.stringify(save));
+if(window.OyaHS) OyaHS.bind(save,persist);
 function gudOn(){ return !!(save&&save.gud); }
 function setGud(on){ const v=!!on; const ch=v!==!!(save&&save.gud); save.gud=v; if(v) save.seenGud=true; persist(); if(G&&G.p) G.p.gud=v; if(ch){ if(v) SFX.star(); else SFX.tap(); if(G&&!G.paused&&!G.done) music(true); updHud(); } }
 function gudPal(t){ const pal=['#ffe14a','#fff6b0','#ff8ad8','#7ae8ff','#ffffff','#ffd23f']; return pal[(t>>2)%pal.length]; }
@@ -422,9 +423,9 @@ function title(){
    <button class="mode" id="mArc"><span class="me">🎯</span><b>Arcade</b><small>Minispill fra fagene</small></button>
    <button class="mode" id="mRun"><span class="me">🚌</span><b>Rekk bussen!</b><small>Ny bane + køen + Setebeltet!</small></button>
   </div>
-  <div class="tbar"><span>🏷️ ${save.tags} tagger</span><span>⭐ ${totalStars()}/${LEVELS.length*3}</span>${save.trade?`<button class="sbtn" id="bTrade">${TRADES[save.trade].icon} ${TRADES[save.trade].name} · bytt</button>`:''}<button class="sbtn" id="bSnd">${save.sound?'🔊':'🔇'}</button></div>
+  <div class="tbar"><span>🏷️ ${save.tags} tagger</span><span>⭐ ${totalStars()}/${LEVELS.length*3}</span>${save.trade?`<button class="sbtn" id="bTrade">${TRADES[save.trade].icon} ${TRADES[save.trade].name} · bytt</button>`:''}<button class="sbtn" id="bHs">🏆 Highscore</button><button class="sbtn" id="bSnd">${save.sound?'🔊':'🔇'}</button></div>
   <div class="note">Versjon ${CFG.version} · HENDTAS · fiktive personer og firma · uoffisielt, ikke et Aibel-produkt<br><a href="#" id="bPriv">Personvern</a>${window.OyaAds&&OyaAds.native()?' · <a href="#" id="bPrivOpt">Personvernvalg</a>':''}</div></div></div>`);
-  on('#bPriv',e=>{ e.preventDefault(); window.OyaAds&&OyaAds.openPrivacy(); }); on('#bPrivOpt',async e=>{ e.preventDefault(); const ok=await OyaAds.privacyOptions(); if(!ok) floaterUI($('#bPrivOpt'),'Ingen valg å endre her'); });
+  on('#bHs',highscore); on('#bPriv',e=>{ e.preventDefault(); window.OyaAds&&OyaAds.openPrivacy(); }); on('#bPrivOpt',async e=>{ e.preventDefault(); const ok=await OyaAds.privacyOptions(); if(!ok) floaterUI($('#bPrivOpt'),'Ingen valg å endre her'); });
   const need=(fn)=>()=>{ ac(); save.trade?fn():tradeSelect(fn); };
   on('#mPlat',need(worldMap)); on('#mRun',need(runIntro)); on('#mStory',()=>{ location.href='historie/index.html'; }); on('#mArc',()=>{ location.href='historie/index.html?arcade'; });
   on('#bTrade',()=>tradeSelect(title)); on('#bSnd',()=>{ save.sound=!save.sound; persist(); title(); });
@@ -563,10 +564,10 @@ function wireAd(base,refresh){ on('#rAd',async()=>{ const b=$('#rAd'); if(!b||b.
 
 function showEnding(){
   stopGame(); TITLE=false; NAV.set({back:()=>worldMap(maxDay()), home:title});
-  ui(`<div class="scr endscr" style="background:#0b1b2c"><div class="map" style="background-image:url(${IMG('lvl11_bg')});filter:blur(8px) brightness(.55);transform:scale(1.08)"></div>
-  <div class="endcard"><img class="endart" src="${IMG('lvl11_bg')}" alt="">
+  ui(`<div class="scr endscr" style="background:#0b1b2c"><div class="map" style="background-image:url(${IMG('lvl12_bg')});filter:blur(8px) brightness(.55);transform:scale(1.08)"></div>
+  <div class="endcard"><img class="endart" src="${IMG('lvl12_bg')}" alt="">
   <h2>21 dager fri!</h2>
-  <div class="sub">Kasper og Ulrik vinker fra trappa. Rotasjonen er over – 14 dager bak deg, og tre uker hjemme foran deg.</div>
+  <div class="sub">Rotasjonen er over – 14 dager bak deg, og tre uker hjemme foran deg.</div>
   <div class="credits"><div class="ch">Øya – Livet på Melkøya</div><div>HENDTAS</div>
   <div class="sub">Fiktive personer og firma. Uoffisielt spill, ikke et offisielt anleggsprodukt.</div>
   <div class="clist">Takk til alle som holdt ut rotasjonen – fra brannvakt til planlegger, fra kantine til kai.</div>
@@ -581,7 +582,7 @@ function finishLevel(){
   const tagN=G.tagsGot.size, tagT=W.tags.length, gold=G.goldGot.size;
   const s=[true,gold===W.gold.length,tagN>=Math.ceil(tagT*0.8)]; const stars=s.filter(Boolean).length;
   const before=HELMETS.map(helmOk);
-  const lv=save.lv[L.id]||{}; save.lv[L.id]={done:true,stars:Math.max(lv.stars||0,stars),best:Math.max(lv.best||0,tagN)}; save.tags+=tagN+G.bonus; persist();
+  const lv=save.lv[L.id]||{}; save.lv[L.id]={done:true,stars:Math.max(lv.stars||0,stars),best:Math.max(lv.best||0,tagN),cleanStars:lv.cleanStars||0,cleanBest:lv.cleanBest||0,cleanDone:!!lv.cleanDone}; save.tags+=tagN+G.bonus; if(!(typeof gudOn==='function'&&gudOn())){ if(window.OyaHS) OyaHS.recordClean(L.id,stars,tagN); } persist(); if(window.OyaHS&&save.hsName) OyaHS.enqueue();
   const unlocked=HELMETS.filter((h,i)=>!before[i]&&helmOk(h));
   const secs=Math.round(G.f/60);
   const lastAll=G.li===LEVELS.length-1;
@@ -600,7 +601,59 @@ function finishLevel(){
   s.forEach((o,i)=>{ if(o) setTimeout(SFX.star,250+i*300); });
   wireAd(tagN+G.bonus); on('#rAgain',()=>startLevel(G.li)); on('#rMap',()=>worldMap(dayOf(L))); on('#rNext',()=>preLevel(G.li+1)); on('#rHome',showEnding);
 }
+function highscore(){
+  stopGame(); TITLE=false; NAV.set({back:title, home:title});
+  if(window.OyaHS) OyaHS.migrate();
+  const render=async (note)=>{
+    const name=save.hsName||'';
+    ui(`<div class="modal"><div class="panel hs-panel"><h3>🏆 Highscore</h3>
+    <div class="sub">Felles toppliste for testlenken, nettsiden og appen. Bare rene runder teller – GUD-modus sendes ikke inn.</div>
+    <label class="hslabel">Kallenavn <input id="hsName" maxlength="${(window.OyaHS&&OyaHS.NAME_MAX)||16}" value="${String(name).replace(/"/g,'&quot;')}" placeholder="Ditt navn"></label>
+    <div class="row"><button class="btn" id="hsSave">Lagre og send ▶</button><button class="btn sec" id="hsDel">Slett min score</button></div>
+    <div class="hsstatus" id="hsStatus">${note||'Henter lista…'}</div>
+    <div class="hsme" id="hsMe"></div>
+    <div class="hstable" id="hsTable"></div>
+    </div></div>`);
+    on('#hsSave',async ()=>{
+      const chk=OyaHS.cleanName($('#hsName').value);
+      if(chk.err){ SFX.bump(); $('#hsStatus').textContent=OyaHS.errText(chk.err); return; }
+      save.hsName=chk.name; persist(); SFX.tap();
+      $('#hsStatus').textContent='Sender…';
+      const r=await OyaHS.enqueue();
+      if(!r||!r.ok){ $('#hsStatus').textContent=OyaHS.errText(r&&r.err); if(r&&r.err==='net'||r&&r.err==='offline') $('#hsStatus').textContent='Ingen nett. Poengene ligger i kø og sendes senere.'; return; }
+      await fillBoard('Lagret! Du er nr. '+r.rank+' med '+r.score+' poeng.');
+    });
+    on('#hsDel',async ()=>{
+      if(!confirm('Slette kallenavn og poeng fra den felles lista? Fremgangen i spillet blir værende på enheten.')) return;
+      const r=await OyaHS.del();
+      save.hsName=null; persist();
+      await fillBoard(r&&r.ok?'Score slettet fra lista.':'Vi fikk ikke slettet akkurat nå.');
+    });
+    on('#hsName',()=>{});
+    await fillBoard(note);
+  };
+  const fillBoard=async (note)=>{
+    const st=$('#hsStatus'), me=$('#hsMe'), tb=$('#hsTable');
+    if(!st) return;
+    st.textContent=note||'Henter lista…';
+    const d=await OyaHS.board();
+    if(!d||!d.ok){ st.textContent=OyaHS.errText(d&&d.err||'net'); return; }
+    if(save.hsQueue) st.textContent=(note?note+' ':'')+'Poeng ligger i kø og sendes når nettet er tilbake.';
+    else st.textContent=note||(d.total?`${d.total} spillere på lista.`:'Ingen på lista ennå. Vær den første!');
+    if(d.me){
+      const days=d.me.dayBest||{};
+      const chips=Object.keys(days).sort((a,b)=>+a-+b).map(k=>`<span>Dag ${k}: ${days[k]}</span>`).join('');
+      me.innerHTML=`<div class="hsmebox"><b>Du er nr. ${d.me.rank}</b> · ${d.me.score} poeng · ⭐ ${d.me.stars} · ${d.me.days} dager${chips?`<div class="hsdays">${chips}</div>`:''}</div>`;
+    } else me.innerHTML=`<div class="hsmebox">Lagre et kallenavn for å komme på lista. Poeng teller fra beste rene runde på hver bane.</div>`;
+    const rows=(d.top||[]).map(p=>`<div class="hsrow ${p.me?'me':''}"><span class="r">${p.rank}</span><span class="n">${esc(p.name)}</span><span class="s">${p.score}</span><span class="st">⭐ ${p.stars}</span></div>`).join('');
+    tb.innerHTML=`<div class="hsrow head"><span class="r">#</span><span class="n">Navn</span><span class="s">Poeng</span><span class="st">Stjerner</span></div>${rows||'<div class="sub">Lista er tom.</div>'}`;
+  };
+  const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  render();
+}
+
 /* ---------- boot ---------- */
+if(window.OyaHS){ OyaHS.migrate(); OyaHS.flush(); }
 if(Q.has('alle')){ save.unlockAll=true; persist(); }
 if(Q.has('dag2')){ save.unlockDay2=true; persist(); }
 if(Q.has('dag')){ const n=+Q.get('dag')||0; if(n>=1){ save.unlockDay=Math.max(save.unlockDay||0,n); persist(); } }
@@ -614,5 +667,5 @@ else if(Q.has('dag2')){ if(!save.trade) save.trade='el'; worldMap(2); }
 else title();
 addEventListener('resize',()=>{ if(!G&&$('.map')) worldMap(); });
 addEventListener('pageshow',e=>{ if(e.persisted&&!G) location.reload(); });
-window.__oya={get G(){return G;},LEVELS,day2open,dayOpen,worldMap,preLevel,startLevel,keys,inp,gudOn,setGud,showEnding};
+window.__oya={get G(){return G;},LEVELS,day2open,dayOpen,worldMap,preLevel,startLevel,keys,inp,gudOn,setGud,showEnding,highscore,get save(){return save;}};
 })();
