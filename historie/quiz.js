@@ -290,8 +290,20 @@ function run(opts = {}) {
     const easy = ['ror','slug','meg','co2hvor','temp','mfc','tanker','d_stillas','d_kabel','order1'];
     let pool = story ? BANK.filter(q => easy.includes(q.id)) : BANK.slice();
     if (pool.length < N) pool = BANK.slice();
-    const set = shuffle(pool).slice(0, Math.min(N, pool.length));
-    // ensure mix of types if possible
+    const set = (() => {
+      const need = Math.min(N, pool.length);
+      const by = {}; pool.forEach(q => { (by[q.typ] = by[q.typ] || []).push(q); });
+      const picked = [], used = new Set();
+      for (const typ of ['disc', 'mc', 'order', 'drag']) {
+        const cand = shuffle(by[typ] || []);
+        if (cand[0] && picked.length < need) { picked.push(cand[0]); used.add(cand[0].id); }
+      }
+      for (const q of shuffle(pool.filter(q => !used.has(q.id)))) {
+        if (picked.length >= need) break;
+        picked.push(q);
+      }
+      return shuffle(picked);
+    })();
     let i = 0, correct = 0, done = false, answered = false, pick = null;
     const per = {};
 
@@ -320,7 +332,7 @@ function run(opts = {}) {
       const Q = set[i];
       navPlay();
       R.innerHTML = `<div class="qwrap">
-        <div class="qhud"><div class="pill">${i+1} / ${set.length}</div><div class="pill">${DISC[Q.disc].e} ${DISC[Q.disc].n}</div><div class="sp"></div><div class="pill">✅ ${correct}</div>
+        <div class="qhud"><div class="pill">${i+1} / ${set.length}</div>${Q.typ==='disc'?`<div class="pill">🤔 Hvilket fag?</div>`:`<div class="pill" id="qDisc">${DISC[Q.disc].e} ${DISC[Q.disc].n}</div>`}<div class="sp"></div><div class="pill">✅ ${correct}</div>
         <div class="bar"><i style="width:${(i/set.length)*100}%"></i></div></div>
         <div class="panel" id="qP"><div class="lead">${Q.typ==='order'?'Sett i rekkefølge':Q.typ==='drag'?'Match strøm og system':Q.typ==='disc'?'Hvilket fag?':'Velg ett svar'}</div>
         <h3>${Q.q}</h3>
@@ -342,24 +354,28 @@ function run(opts = {}) {
       const el = R.querySelector('#qWhy');
       const got = badges[Q.disc] >= 3;
       el.innerHTML = `<div class="why"><b>${ok ? 'Riktig!' : 'Ikke helt.'}</b> ${Q.why}${got && ok ? ' <b>Merke i '+DISC[Q.disc].n+'!</b>' : ''}<small>${Q.src}</small></div>`;
+      if (Q.typ === 'disc') {
+        const pill = R.querySelector('.qhud .pill:nth-child(2)');
+        if (pill) { pill.id='qDisc'; pill.textContent = DISC[Q.disc].e + ' ' + DISC[Q.disc].n; }
+      }
       R.querySelector('#qNext').style.display = 'block';
     }
 
     function renderMC(Q, body){
-      const labels = Q.typ === 'disc' ? Q.opts.map(k => `${DISC[k].e} ${DISC[k].n}`) : Q.opts;
-      const ans = Q.typ === 'disc' ? Q.opts[Q.a] : Q.a;
-      labels.forEach((lab, idx) => {
-        const b = document.createElement('button'); b.className = 'opt'; b.textContent = lab;
+      const ansKey = Q.typ === 'disc' ? Q.opts[Q.a] : null;
+      const items = shuffle(Q.typ === 'disc'
+        ? Q.opts.map(k => ({ lab: `${DISC[k].e} ${DISC[k].n}`, ok: k === ansKey, key: k }))
+        : Q.opts.map((lab, idx) => ({ lab, ok: idx === Q.a })));
+      items.forEach((it, idx) => {
+        const b = document.createElement('button'); b.className = 'opt'; b.textContent = it.lab; b.dataset.i = String(idx);
         b.onclick = () => {
           if (answered) return;
-          const ok = Q.typ === 'disc' ? (Q.opts[idx] === ans) : idx === ans;
           lock();
-          b.classList.add(ok ? 'ok' : 'bad');
-          if (!ok) {
-            const right = [...body.querySelectorAll('.opt')][Q.typ==='disc' ? Q.opts.indexOf(ans) : Q.a];
-            if (right) right.classList.add('ok');
+          b.classList.add(it.ok ? 'ok' : 'bad');
+          if (!it.ok) {
+            [...body.querySelectorAll('.opt')].forEach((el, i) => { if (items[i].ok) el.classList.add('ok'); });
           }
-          explain(Q, ok);
+          explain(Q, it.ok);
         };
         body.appendChild(b);
       });
@@ -408,7 +424,7 @@ function run(opts = {}) {
         left.appendChild(b);
       });
       const grid = document.createElement('div'); grid.className='tg';
-      Q.targets.forEach(tg => {
+      shuffle(Q.targets).forEach(tg => {
         const d = document.createElement('div'); d.className='tgt keep'; d.innerHTML = `<span>${tg.t}</span><span class="got"></span>`;
         d.onclick = () => {
           if (answered || !pick) return;
@@ -463,7 +479,13 @@ function run(opts = {}) {
       R.querySelector('#cEnd').onclick = () => quit(acc);
     }
 
-    R._debug = () => ({ i, n:set.length, correct, q:set[i]&&set[i].id, typ:set[i]&&set[i].typ, answered, ended:done, story, started: !R.querySelector('#iGo') && !!R.querySelector('#qBody') });
+    R._debug = () => {
+      const Q = set[i];
+      const hud = (R.querySelector('.qhud')||{}).innerText || '';
+      const opts = [...R.querySelectorAll('#qBody > .opt, #qBody .mc .opt')].map(e => e.textContent);
+      const leak = Q && Q.typ === 'disc' && !answered && hud.includes(DISC[Q.disc].n);
+      return { i, n:set.length, correct, q:Q&&Q.id, typ:Q&&Q.typ, disc:Q&&Q.disc, answered, ended:done, story, started: !R.querySelector('#iGo') && !!R.querySelector('#qBody'), hud, opts, leak };
+    };
     R._answer = ok => { /* test helper: click first or force */ };
     window.__quiz = R;
     intro();
