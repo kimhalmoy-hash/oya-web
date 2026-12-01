@@ -1,5 +1,5 @@
 /* Øya v2 – innhold. Alle personer er oppdiktet. Firmanavn samlet i CFG. */
-const CFG={operator:'Operatøren',main:'Hovedentreprenøren',civil:'Nordbetong',version:'1.0.9'};
+const CFG={operator:'Operatøren',main:'Hovedentreprenøren',civil:'Nordbetong',version:'1.0.10'};
 const PEOPLE={
   hmsleder:{n:'Bente',r:'HMS-leder',img:'n_hmsleder'},
   miljo:{n:'Sindre',r:'Miljørådgiver',img:'n_miljo'},
@@ -58,7 +58,19 @@ const STORY={
   l2:{pre:[['teamlead','Kompressormodulen. Den kom sjøveien – største legoklossen i Finnmark.'],['planlegger','Du er 2 % bak planen. Bare så du vet det. 📊']],
       post:[['mc','A-punch lukket! Kompressoren er ett steg nærmere overlevering. 🔨']]},
   l3:{pre:[['hms','Kaia i polarnatt. Vindkast og is – og måker som vil ha matpakka di.'],['installasjonsleder','Ta det rolig. Hellere litt bak enn at noen går hjem skadd.']],
-      post:[['cm','Dag 1 ferdig! Sola kommer tilbake i januar – til da har vi nordlyset. 🌌']]}
+      post:[['cm','Sånn! Dag 1 er i boks. I morgen rydder vi etter stormen – og Arne kommer på walkdown. 🌌']]},
+  l4:{pre:[['hvo','Natten tok hardt i rørgata. Løse planker og is overalt.'],['formann','Hold deg i bevegelse på de løse bordene. Står du stille, raser de.']],
+      post:[['hvo','Bra. Du ventet på det som falt, og du sto ikke stille på de løse plankene.']]},
+  l5:{pre:[['feltingenior','Ny transformatorstasjon. Kabelgatene er spenningssatt i pulser.'],['hvo','Vent til gnisten slukker. Elektriker? Du kan slå av med HANDLING.']],
+      post:[['mc','Stasjonen er ett steg nærmere overlevering. Pent jobba i grøfta.']]},
+  l6:{pre:[['teamlead_mek','Inne i kompressormodulen er det trangt og lavt under taket.'],['formann','Du dukker av deg selv når rørene kommer. Hopp bare der taket er høyt nok.']],
+      post:[['feltingenior','Gjennom hele modulen uten å slå hodet. Nesten. 😄']]},
+  b3:{pre:[['sitemgr','Arne, prosjektdirektøren, vil ha en walkdown. Han har mer krise enn i går.'],['direktor','Åtte punch-punkter før vi er i mål. Og jeg deler ut action items i et ras. Hold følge!']],
+      post:[['direktor','Alle punkter lukket. Sånn vil jeg ha det – rolig i hodet, raskt i beina. 👏']]},
+  l7:{pre:[['hms','Skip ved kai, kran i sving og glatte dekkplater. Polarnatt.'],['installasjonsleder','Se etter skyggen under lasta. Vent til kroken svinger unna, så går du.']],
+      post:[['cm','Lasta er i ro, dekket er bak deg. Bra timing.']]},
+  b4:{pre:[['sitemgr','Siste etappe tilbake til brakka. Mørkt – men nordlyset viser veien av og til.'],['sitemgr','Når du er framme, lukker vi de siste punktene. Overtid, ja. Men vi går hjem.']],
+      post:[['sitemgr','Ferdig. Brakka lyser, nordlyset står, og du får gå av skiftet. Godt jobba. 🌌'],['direktor','To dager, og du holder hodet kaldt. Vi ses i rotasjonen.']]}
 };
 const HURT={
   hvo:['hvo','Hei hei! Sperret sone uten AT? Tilbake til tavla, venn. 😄','Tips: Vent til HVO snur ryggen til – eller gå en annen vei.'],
@@ -69,11 +81,15 @@ const HURT={
   drop:['teamlead','Fallende gjenstand! Se etter rød skygge.','Tips: Den røde skyggen viser hvor ting lander. Vent til den har falt.'],
   gull:['kantine','Måka tok matpakka! 🥪','Tips: Vent til måka snur, og hopp under eller bak den.'],
   drum:['formann','Kabeltrommel! Hopp over den.','Tips: Hopp når trommelen ruller mot deg – den er lav.'],
-  fall:['hvo','Oi! Arvid fisker deg opp. 🎣','Tips: Ta sats og hold hopp-knappen inne for lengre hopp.']
+  fall:['hvo','Oi! Arvid fisker deg opp. 🎣','Tips: Ta sats og hold hopp-knappen inne for lengre hopp.'],
+  spark:['hvo','Au! Spenning i kabelgata. Vent til gnisten slukker.','Tips: Gnisten går i pulser. Vent, eller slå av med HANDLING hvis du er elektriker.'],
+  hook:['installasjonsleder','Kranlasta svingte inn i deg! Se etter skyggen.','Tips: Vent til kroken svinger unna, så løp under eller bak.']
 };
 const BOSSLINE={
   installasjonsleder:['AT – signert! ✍️','SJA – signert! To igjen… nei, én!','Sjekklista! Alt signert!'],
-  cm:['A-punch 1 lukket!','A-punch 2 – bra!','Halvveis! Jeg har flere action items…','Nesten! Én igjen!','Alle lukket! MC kan signeres!']
+  cm:['A-punch 1 lukket!','A-punch 2 – bra!','Halvveis! Jeg har flere action items…','Nesten! Én igjen!','Alle lukket! MC kan signeres!'],
+  direktor:['Punch 1 – bra start!','To! Tempo, men trygt.','Tre, fire… jeg har flere.','Halvveis. Krisen er ekte.','Fem lukket!','Seks – hold følge!','Nesten! Én igjen!','Alle åtte lukket. Walkdown ferdig!'],
+  sitemgr:['Første punkt i mørket.','To. Brakka venter.','Halvveis. Nordlyset hjelper.','Fire. Ikke løp i blinde.','Nesten hjem!','Siste punkt lukket. Skiftet er over.']
 };
 const PLANLINE={skip:[['planlegger','Planendring: du er foran planen! Snarvei! ⏩'],['planlegger2','Materiellet kom tidlig! Hopp rett videre. ⏩']],
   back:[['planlegger','Ny revisjon av planen! Tilbake til start. ⏪ Beklager!'],['planlegger2','Øh… planen ble endret igjen. Start på nytt? ⏪']]};
