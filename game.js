@@ -10,9 +10,67 @@ const images={}; function img(n){ if(!images[n]){ const i=new Image(); i.src=IMG
 ['lvl1_bg','lvl2_bg','lvl3_bg','map_bg','title_wide'].forEach(img);
 /* ---------- save ---------- */
 const SK='oya2';
-let save=JSON.parse(localStorage.getItem(SK)||'null')||{trade:null,perk:'brodder',helmet:0,lv:{},tags:0,sound:true,music:true,seenCtrl:false};
-const persist=()=>localStorage.setItem(SK,JSON.stringify(save));
+const PK='oya2-profiles';
+function newId(){ return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&0x3|0x8)).toString(16);})); }
+function blankSave(id){ return {trade:null,perk:'brodder',helmet:0,lv:{},tags:0,sound:true,music:true,seenCtrl:false,hsId:id||newId(),hsName:''}; }
+function readJson(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }
+function bootProfiles(){
+  const bag=readJson(PK);
+  if(bag&&bag.players&&typeof bag.players==='object'&&bag.current&&bag.players[bag.current]){
+    const s=bag.players[bag.current]; if(s&&!s.hsId) s.hsId=bag.current; return bag;
+  }
+  const legacy=readJson(SK);
+  const s=legacy?legacy:blankSave();
+  if(!s.hsId) s.hsId=newId();
+  if(s.hsName==null) s.hsName='';
+  return {current:s.hsId, players:{[s.hsId]:s}};
+}
+let profiles=bootProfiles();
+let save=profiles.players[profiles.current];
+const persist=()=>{ if(!save.hsId) save.hsId=newId(); profiles.current=save.hsId; profiles.players[save.hsId]=save; try{ localStorage.setItem(PK,JSON.stringify(profiles)); localStorage.setItem(SK,JSON.stringify(save)); }catch(e){} };
+persist();
 if(window.OyaHS) OyaHS.bind(save,persist);
+function esc(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function playerLabel(s){ return (s&&s.hsName)||'Uten navn'; }
+function profileStars(s){ return Object.values((s&&s.lv)||{}).reduce((a,l)=>a+(l.stars||0),0); }
+function bindSave(){ if(window.OyaHS) OyaHS.bind(save,persist); }
+function switchTo(id){ if(!profiles.players[id]) return false; if(save&&save.hsId!==id) persist(); stopGame(); profiles.current=id; save=profiles.players[id]; bindSave(); persist(); return true; }
+function createPlayer(name){ persist(); const s=blankSave(); s.hsName=name||''; if(save){ s.sound=!!save.sound; s.music=save.music!==false; } profiles.players[s.hsId]=s; return switchTo(s.hsId); }
+async function removePlayer(id){
+  const ids=Object.keys(profiles.players);
+  if(ids.length<2||!profiles.players[id]) return false;
+  if(window.OyaHS) await OyaHS.del(id);
+  const was=save.hsId===id;
+  delete profiles.players[id];
+  if(was){ const next=Object.keys(profiles.players)[0]; profiles.current=next; save=profiles.players[next]; bindSave(); }
+  persist(); return true;
+}
+function players(done){
+  stopGame(); TITLE=false; const back=()=>{(done||title)();}; NAV.set({back, home:title});
+  const rows=Object.values(profiles.players).map(s=>{
+    const on=s.hsId===save.hsId;
+    return `<button type="button" class="prow ${on?'on':''}" data-id="${s.hsId}"><span class="pn">${esc(playerLabel(s))}</span><span class="ps">⭐ ${profileStars(s)} · 🏷️ ${s.tags||0}</span>${on?'<span class="now">Aktiv</span>':''}</button>`;
+  }).join('');
+  ui(`<div class="modal"><div class="panel hs-panel"><h3>Spillere</h3>
+    <div class="sub">Flere kan spille på samme enhet. Hver spiller har egen fremgang, og kallenavnet vises på alle poeng i den felles lista.</div>
+    <div class="plist">${rows}</div>
+    <label class="hslabel">Ny spiller <input id="pName" maxlength="${(window.OyaHS&&OyaHS.NAME_MAX)||16}" placeholder="Kallenavn"></label>
+    <div class="row"><button class="btn" id="pNew">Ny spiller ▶</button></div>
+    <div class="hsstatus" id="pStatus"></div>
+    ${Object.keys(profiles.players).length>1?`<div class="row"><button class="btn sec" id="pDel">Slett aktiv spiller</button></div>`:''}
+  </div></div>`);
+  document.querySelectorAll('.prow').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; if(id===save.hsId){ back(); return; } SFX.tap(); switchTo(id); back(); });
+  on('#pNew',()=>{
+    const chk=OyaHS.cleanName($('#pName').value);
+    if(chk.err){ SFX.bump(); $('#pStatus').textContent=OyaHS.errText(chk.err); return; }
+    SFX.tap(); createPlayer(chk.name); back();
+  });
+  on('#pDel',async ()=>{
+    if(Object.keys(profiles.players).length<2) return;
+    if(!confirm('Slette den aktive spilleren på denne enheten? Poeng på den felles lista slettes også.')) return;
+    await removePlayer(save.hsId); SFX.tap(); back();
+  });
+}
 function gudOn(){ return !!(save&&save.gud); }
 function setGud(on){ const v=!!on; const ch=v!==!!(save&&save.gud); save.gud=v; if(v) save.seenGud=true; persist(); if(G&&G.p) G.p.gud=v; if(ch){ if(v) SFX.star(); else SFX.tap(); if(G&&!G.paused&&!G.done) music(true); updHud(); } }
 function gudPal(t){ const pal=['#ffe14a','#fff6b0','#ff8ad8','#7ae8ff','#ffffff','#ffd23f']; return pal[(t>>2)%pal.length]; }
@@ -423,9 +481,9 @@ function title(){
    <button class="mode" id="mArc"><span class="me">🎯</span><b>Arcade</b><small>Minispill fra fagene</small></button>
    <button class="mode" id="mRun"><span class="me">🚌</span><b>Rekk bussen!</b><small>Ny bane + køen + Setebeltet!</small></button>
   </div>
-  <div class="tbar"><span>🏷️ ${save.tags} tagger</span><span>⭐ ${totalStars()}/${LEVELS.length*3}</span>${save.trade?`<button class="sbtn" id="bTrade">${TRADES[save.trade].icon} ${TRADES[save.trade].name} · bytt</button>`:''}<button class="sbtn" id="bHs">🏆 Highscore</button><button class="sbtn" id="bSnd">${save.sound?'🔊':'🔇'}</button></div>
+  <div class="tbar"><span>🏷️ ${save.tags} tagger</span><span>⭐ ${totalStars()}/${LEVELS.length*3}</span>${save.trade?`<button class="sbtn" id="bTrade">${TRADES[save.trade].icon} ${TRADES[save.trade].name} · bytt</button>`:''}<button class="sbtn" id="bPl">👤 ${save.hsName?esc(save.hsName)+' · ':''}Bytt spiller</button><button class="sbtn" id="bHs">🏆 Highscore</button><button class="sbtn" id="bSnd">${save.sound?'🔊':'🔇'}</button></div>
   <div class="note">Versjon ${CFG.version} · HENDTAS · fiktive personer og firma · uoffisielt, ikke et Aibel-produkt<br><a href="#" id="bPriv">Personvern</a>${window.OyaAds&&OyaAds.native()?' · <a href="#" id="bPrivOpt">Personvernvalg</a>':''}</div></div></div>`);
-  on('#bHs',highscore); on('#bPriv',e=>{ e.preventDefault(); window.OyaAds&&OyaAds.openPrivacy(); }); on('#bPrivOpt',async e=>{ e.preventDefault(); const ok=await OyaAds.privacyOptions(); if(!ok) floaterUI($('#bPrivOpt'),'Ingen valg å endre her'); });
+  on('#bPl',()=>players(title)); on('#bHs',highscore); on('#bPriv',e=>{ e.preventDefault(); window.OyaAds&&OyaAds.openPrivacy(); }); on('#bPrivOpt',async e=>{ e.preventDefault(); const ok=await OyaAds.privacyOptions(); if(!ok) floaterUI($('#bPrivOpt'),'Ingen valg å endre her'); });
   const need=(fn)=>()=>{ ac(); save.trade?fn():tradeSelect(fn); };
   on('#mPlat',need(worldMap)); on('#mRun',need(runIntro)); on('#mStory',()=>{ location.href='historie/index.html'; }); on('#mArc',()=>{ location.href='historie/index.html?arcade'; });
   on('#bTrade',()=>tradeSelect(title)); on('#bSnd',()=>{ save.sound=!save.sound; persist(); title(); });
@@ -607,7 +665,8 @@ function highscore(){
   const render=async (note)=>{
     const name=save.hsName||'';
     ui(`<div class="modal"><div class="panel hs-panel"><h3>🏆 Highscore</h3>
-    <div class="sub">Felles toppliste for testlenken, nettsiden og appen. Bare rene runder teller – GUD-modus sendes ikke inn.</div>
+    <div class="sub">Felles toppliste for testlenken, nettsiden og appen. Hvert resultat vises med kallenavnet. Bare rene runder teller – GUD-modus sendes ikke inn.</div>
+    <div class="row" style="justify-content:flex-start;margin:6px 0"><button class="btn sec" id="hsSwitch">Bytt spiller</button><button class="btn sec" id="hsNew">Ny spiller</button></div>
     <label class="hslabel">Kallenavn <input id="hsName" maxlength="${(window.OyaHS&&OyaHS.NAME_MAX)||16}" value="${String(name).replace(/"/g,'&quot;')}" placeholder="Ditt navn"></label>
     <div class="row"><button class="btn" id="hsSave">Lagre og send ▶</button><button class="btn sec" id="hsDel">Slett min score</button></div>
     <div class="hsstatus" id="hsStatus">${note||'Henter lista…'}</div>
@@ -623,6 +682,7 @@ function highscore(){
       if(!r||!r.ok){ $('#hsStatus').textContent=OyaHS.errText(r&&r.err); if(r&&r.err==='net'||r&&r.err==='offline') $('#hsStatus').textContent='Ingen nett. Poengene ligger i kø og sendes senere.'; return; }
       await fillBoard('Lagret! Du er nr. '+r.rank+' med '+r.score+' poeng.');
     });
+    on('#hsSwitch',()=>players(highscore)); on('#hsNew',()=>players(highscore));
     on('#hsDel',async ()=>{
       if(!confirm('Slette kallenavn og poeng fra den felles lista? Fremgangen i spillet blir værende på enheten.')) return;
       const r=await OyaHS.del();
@@ -644,7 +704,7 @@ function highscore(){
       const days=d.me.dayBest||{};
       const chips=Object.keys(days).sort((a,b)=>+a-+b).map(k=>`<span>Dag ${k}: ${days[k]}</span>`).join('');
       me.innerHTML=`<div class="hsmebox"><b>Du er nr. ${d.me.rank}</b> · ${d.me.score} poeng · ⭐ ${d.me.stars} · ${d.me.days} dager${chips?`<div class="hsdays">${chips}</div>`:''}</div>`;
-    } else me.innerHTML=`<div class="hsmebox">Lagre et kallenavn for å komme på lista. Poeng teller fra beste rene runde på hver bane.</div>`;
+    } else me.innerHTML=`<div class="hsmebox">Skriv kallenavnet ditt for å sende poeng. Navnet vises på alle resultater. Poeng teller fra beste rene runde på hver bane.</div>`;
     const rows=(d.top||[]).map(p=>`<div class="hsrow ${p.me?'me':''}"><span class="r">${p.rank}</span><span class="n">${esc(p.name)}</span><span class="s">${p.score}</span><span class="st">⭐ ${p.stars}</span></div>`).join('');
     tb.innerHTML=`<div class="hsrow head"><span class="r">#</span><span class="n">Navn</span><span class="s">Poeng</span><span class="st">Stjerner</span></div>${rows||'<div class="sub">Lista er tom.</div>'}`;
   };
@@ -667,5 +727,5 @@ else if(Q.has('dag2')){ if(!save.trade) save.trade='el'; worldMap(2); }
 else title();
 addEventListener('resize',()=>{ if(!G&&$('.map')) worldMap(); });
 addEventListener('pageshow',e=>{ if(e.persisted&&!G) location.reload(); });
-window.__oya={get G(){return G;},LEVELS,day2open,dayOpen,worldMap,preLevel,startLevel,keys,inp,gudOn,setGud,showEnding,highscore,get save(){return save;}};
+window.__oya={get G(){return G;},LEVELS,day2open,dayOpen,worldMap,preLevel,startLevel,keys,inp,gudOn,setGud,showEnding,highscore,players,switchTo,createPlayer,removePlayer,get save(){return save;},get profiles(){return profiles;}};
 })();

@@ -209,3 +209,10 @@ canvas.wk{width:160px;height:110px}
   .hstable{max-height:30vh;min-height:96px}
   .hsrow{padding:5px 8px;font-size:14px;grid-template-columns:32px 1fr 64px 70px}
 }
+
+.plist{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.prow{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;font-weight:800}
+.prow.on{border-color:#ffc94a;background:rgba(255,138,61,.2)}
+.prow .pn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .ps{color:var(--muted);font-size:13px;white-space:nowrap}
+.prow .now{font-size:12px;color:#ffc94a}

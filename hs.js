@@ -80,12 +80,13 @@ async function board(){
   }catch(e){ return {ok:false,err:'net'}; }
 }
 
-async function del(){
+async function del(id){
   migrate();
+  const pid=id||ensureId();
   try{
-    const r=await fetch(URL+'/delete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:ensureId()})});
+    const r=await fetch(URL+'/delete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:pid})});
     const d=await r.json();
-    if(d&&d.ok){ save.hsLast=null; save.hsQueue=null; persistSave(); }
+    if(d&&d.ok&&save&&pid===save.hsId){ save.hsLast=null; save.hsQueue=null; persistSave(); }
     return d||{ok:false,err:'server'};
   }catch(e){ return {ok:false,err:'net'}; }
 }
