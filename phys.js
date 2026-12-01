@@ -46,7 +46,7 @@ function parse(def){
   if(!W.start) W.start={x:48,y:12*TS};
   return W;
 }
-function newState(){ return {nodes:0,steamOff:new Set(),dyn:new Map(),docs:0,sparkOff:new Set(),looseStand:Object.create(null),looseDown:Object.create(null)}; }
+function newState(){ return {nodes:0,steamOff:new Set(),dyn:new Map(),docs:0,sparkOff:new Set(),looseStand:Object.create(null),looseDown:Object.create(null),smashed:new Set()}; }
 function docsDone(W,st){ return W.docs.length>0 && st.docs===(1<<W.docs.length)-1; }
 function patrolPos(pt,f){ const ph=((f+pt.off)%pt.P)/pt.P; let s,face; const sm=t=>t*t*(3-2*t);
   if(ph<0.38){ s=sm(ph/0.38); face=1; } else if(ph<0.5){ s=1; face=1; } else if(ph<0.88){ s=1-sm((ph-0.5)/0.38); face=-1; } else { s=0; face=-1; }
@@ -55,7 +55,7 @@ function plannerMode(pl,f){ return ((f+pl.off)%pl.P)<pl.P/2?'skip':'back'; }
 const BOSSPAT=[0,1,0,0,1,1,0,1];
 function bossItems(W,f){ const B=W.boss; if(!B) return []; const pat=B.pat||(W.def&&W.def.boss&&W.def.boss.pat)||BOSSPAT; const out=[]; const life=Math.floor(B.range/B.v); const k1=Math.floor(f/B.P); for(let k=k1;k>=0&&(f-k*B.P)<life;k--){ const t=f-k*B.P; if(k<1) continue; const hi=pat[k%pat.length]; out.push({x:B.x-30-t*B.v,y:B.y-(hi?60:13),hi,k}); } return out; }
 function tileAt(W,c,r){ return (c<0||c>=W.w)?'#':(r<0||r>=W.h)?'.':W.t[r][c]; }
-function solid(W,st,c,r){ if(c<0||c>=W.w) return true; if(r<0||r>=W.h) return false; const ch=W.t[r][c]; if(SOLID.includes(ch)) return true; if(ch==='b') return !!(st.nodes & (1<<W.bnode.get(r*W.w+c))); if(ch==='W') return !docsDone(W,st); return false; }
+function solid(W,st,c,r){ if(c<0||c>=W.w) return true; if(r<0||r>=W.h) return false; const ch=W.t[r][c]; if(ch==='X'&&st&&st.smashed&&st.smashed.has(r*W.w+c)) return false; if(SOLID.includes(ch)) return true; if(ch==='b') return !!(st.nodes & (1<<W.bnode.get(r*W.w+c))); if(ch==='W') return !docsDone(W,st); return false; }
 function looseDown(st,c,r,f){ const k=r*10000+c; return (st.looseDown[k]||0)>f; }
 function oneway(W,st,c,r,f){ if(c<0||c>=W.w||r<0||r>=W.h) return false; const ch=W.t[r][c]; if(ch==='L') return !looseDown(st,c,r,f==null?1e12:f); return ch==='='||ch==='-'||st.dyn.has(r*W.w+c); }
 function ease(f,P,off){ return (1-Math.cos(TAU*(((f+off)%P+P)%P)/P))/2; }
@@ -75,20 +75,23 @@ function windPhase(W,f){ return W.wind? f%W.wind.P : -1; }
 function windOn(W,f){ return !!W.wind && windPhase(W,f)<W.wind.on; }
 function newPlayer(W,cp){ const s=cp||W.start; return {x:s.x,y:s.y,vx:0,vy:0,wx:0,ground:false,groundIce:false,mover:-1,co:0,jb:0,face:1,grip:false,air:0,crouch:false}; }
 
+function trySmash(W,st,c,r,ev){ if(!st.smashed) st.smashed=new Set(); const ch=tileAt(W,c,r); if(ch==='X'&&!st.smashed.has(r*W.w+c)){ st.smashed.add(r*W.w+c); ev.push({smash:[c,r]}); return true; } return false; }
 function step(p,inp,W,f,st){
   const ev=[];
   if(p.mover>=0){ const m=W.movers[p.mover]; const a=mpos(m,f-1), b=mpos(m,f); p.x+=b.x-a.x; p.y+=b.y-a.y; }
   const dir=(inp.r?1:0)-(inp.l?1:0);
-  const ice=p.ground&&p.groundIce;
-  const acc=p.ground?(ice?(p.grip?PH.gripAcc:PH.iceAcc):PH.acc):PH.air;
+  const gud=!!p.gud;
+  const ice=p.ground&&p.groundIce&&!gud;
+  const acc=p.ground?(ice?(p.grip?PH.gripAcc:PH.iceAcc):PH.acc*(gud?1.35:1)):PH.air*(gud?1.8:1);
   const dec=p.ground?(ice?(p.grip?PH.gripDec:PH.iceDec):PH.dec):PH.airDec;
-  if(dir){ p.vx+=dir*acc; if(p.vx>PH.run) p.vx=PH.run; if(p.vx<-PH.run) p.vx=-PH.run; p.face=dir; }
+  const run=gud?PH.run*1.9:PH.run, jumpV=gud?PH.jumpV*1.62:PH.jumpV;
+  if(dir){ p.vx+=dir*acc; if(p.vx>run) p.vx=run; if(p.vx<-run) p.vx=-run; p.face=dir; }
   else { if(Math.abs(p.vx)<=dec) p.vx=0; else p.vx-=Math.sign(p.vx)*dec; }
   if(inp.jp) p.jb=PH.buffer; else if(p.jb>0) p.jb--;
   if(p.ground) p.co=PH.coyote; else if(p.co>0) p.co--;
-  if(p.jb>0&&p.co>0){ p.vy=-PH.jumpV; p.jb=0; p.co=0; p.ground=false; p.mover=-1; ev.push('jump'); }
-  p.vy+=(p.vy<0&&!inp.j)?PH.g*PH.gRel:PH.g; if(p.vy>PH.maxFall) p.vy=PH.maxFall;
-  const wt=windOn(W,f)?W.wind.force:0; p.wx+=(wt-p.wx)*0.06;
+  if(p.jb>0&&p.co>0){ p.vy=-jumpV; p.jb=0; p.co=0; p.ground=false; p.mover=-1; ev.push('jump'); }
+  p.vy+=(p.vy<0&&!inp.j)?PH.g*PH.gRel*(gud?0.82:1):PH.g*(gud?0.8:1); if(p.vy>PH.maxFall) p.vy=PH.maxFall;
+  const wt=windOn(W,f)?W.wind.force*(gud?0.3:1):0; p.wx+=(wt-p.wx)*0.06;
   // auto-crouch under a low ceiling (look ahead so we can enter, not bonk the lintel)
   { const look=p.x+(p.vx+p.wx)+Math.sign(p.face||1)*8;
     const xs=[p.x, look];
@@ -101,8 +104,8 @@ function step(p,inp,W,f,st){
   // X
   const dx=p.vx+p.wx; p.x+=dx;
   { const t=p.y-ph+1, b=p.y-1, r0=Math.floor(t/TS), r1=Math.floor(b/TS);
-    if(dx>0){ const c=Math.floor((p.x+PH.pw/2)/TS); for(let r=r0;r<=r1;r++) if(solid(W,st,c,r)){ p.x=c*TS-PH.pw/2-0.01; p.vx=Math.min(p.vx,0); break; } }
-    else if(dx<0){ const c=Math.floor((p.x-PH.pw/2)/TS); for(let r=r0;r<=r1;r++) if(solid(W,st,c,r)){ p.x=(c+1)*TS+PH.pw/2+0.01; p.vx=Math.max(p.vx,0); break; } } }
+    if(dx>0){ const c=Math.floor((p.x+PH.pw/2)/TS); for(let r=r0;r<=r1;r++) if(solid(W,st,c,r)){ if(gud&&trySmash(W,st,c,r,ev)) continue; p.x=c*TS-PH.pw/2-0.01; p.vx=Math.min(p.vx,0); break; } }
+    else if(dx<0){ const c=Math.floor((p.x-PH.pw/2)/TS); for(let r=r0;r<=r1;r++) if(solid(W,st,c,r)){ if(gud&&trySmash(W,st,c,r,ev)) continue; p.x=(c+1)*TS+PH.pw/2+0.01; p.vx=Math.max(p.vx,0); break; } } }
   // Y
   const prevB=p.y, wasGround=p.ground; p.y+=p.vy; p.ground=false; p.groundIce=false; p.mover=-1;
   const c0=Math.floor((p.x-PH.pw/2+1)/TS), c1=Math.floor((p.x+PH.pw/2-1)/TS);
@@ -118,20 +121,21 @@ function step(p,inp,W,f,st){
       p.y=land*TS;
       if(lt==='T'){ p.vy=-PH.spring; ev.push('spring'); }
       else { if(p.vy>5) ev.push('land'); p.vy=0; p.ground=true; let ice2=false; for(let c=c0;c<=c1;c++) if(tileAt(W,c,land)==='I') ice2=true; p.groundIce=ice2;
-        if(Math.abs(p.vx)<0.85){ for(let c=c0;c<=c1;c++) if(tileAt(W,c,land)==='L'&&!looseDown(st,c,land,f)){ const k=land*10000+c; st.looseStand[k]=(st.looseStand[k]||0)+1; if(st.looseStand[k]>48){ st.looseDown[k]=f+140; st.looseStand[k]=0; ev.push('plankfall'); p.ground=false; p.vy=0.6; } } }
+        if(!gud&&Math.abs(p.vx)<0.85){ for(let c=c0;c<=c1;c++) if(tileAt(W,c,land)==='L'&&!looseDown(st,c,land,f)){ const k=land*10000+c; st.looseStand[k]=(st.looseStand[k]||0)+1; if(st.looseStand[k]>48){ st.looseDown[k]=f+140; st.looseStand[k]=0; ev.push('plankfall'); p.ground=false; p.vy=0.6; } } }
         else { for(let c=c0;c<=c1;c++) if(tileAt(W,c,land)==='L') st.looseStand[land*10000+c]=0; }
       }
     } else if(my!==null){ p.y=my; if(p.vy>5) ev.push('land'); p.vy=0; p.ground=true; p.mover=mv; }
   } else {
     const r=Math.floor((p.y-ph)/TS);
-    for(let c=c0;c<=c1;c++) if(solid(W,st,c,r)){ p.y=(r+1)*TS+PH.ph; p.vy=0; if(tileAt(W,c,r)==='X') ev.push({bump:[c,r]}); break; }
+    for(let c=c0;c<=c1;c++) if(solid(W,st,c,r)){ if(gud&&trySmash(W,st,c,r,ev)) continue; p.y=(r+1)*TS+PH.ph; p.vy=0; if(tileAt(W,c,r)==='X') ev.push({bump:[c,r]}); break; }
   }
   p.air=p.ground?0:p.air+1;
   // hazards
   const L=p.x-8,R=p.x+8,T=p.y-34,B=p.y-3;
   const ov=(l,t,r,b)=>R>l&&L<r&&B>t&&T<b;
   let hurt=null;
-  if(p.y>W.h*TS+48) hurt='fall';
+  if(p.y>W.h*TS+48){ if(gud){ p.vy=-jumpV*1.15; p.y=W.h*TS-4; ev.push('gudbounce'); } else hurt='fall'; }
+  if(!gud){
   if(!hurt) for(let i=0;i<W.vents.length;i++){ const v=W.vents[i]; if(!st.steamOff.has(i)&&steamOn(v,f)&&ov(v.x+5,v.y-3*TS+6,v.x+TS-5,v.y)){hurt='steam';break;} }
   if(!hurt) for(const g of W.gas) if(ov(g.x+4,g.y+4,g.x+TS-4,g.y+TS-4)){hurt='gas';break;}
   if(!hurt) for(const d of W.drops){ const y=dropY(d,f); if(y!==null&&ov(d.x-7,y-14,d.x+7,y)){hurt='drop';break;} }
@@ -141,6 +145,7 @@ function step(p,inp,W,f,st){
   if(!hurt) for(const h of W.hooks){ const q=hookPos(h,f); if(ov(q.x-14,q.y-16,q.x+14,q.y+14)){hurt='hook';break;} }
   if(!hurt) for(const it of bossItems(W,f)) if(ov(it.x-10,it.y-8,it.x+10,it.y+8)){hurt='action';break;}
   if(!hurt) for(const pt of W.patrols){ const q=patrolPos(pt,f); const tc=Math.floor(p.x/TS), tr=Math.floor((p.y-4)/TS); if(tileAt(W,tc,tr)==='z' && (p.x-q.x)*q.face>0 && Math.abs(p.x-q.x)<7*TS && Math.abs(p.y-pt.y)<2.5*TS){ hurt=pt.who; break; } }
+  }
   if(hurt) ev.push({hurt});
   else {
     W.docs.forEach((d,i)=>{ if(!(st.docs&(1<<i)) && st.docs===(1<<i)-1 && Math.abs(d.x-p.x)<22 && d.y>p.y-50 && d.y<p.y+10){ st.docs|=1<<i; ev.push({doc:i}); } });

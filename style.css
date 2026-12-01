@@ -76,7 +76,7 @@ h2.t{margin:0 0 12px;font-size:28px;font-weight:900;text-shadow:0 2px 8px #000}
 .maptop{position:absolute;top:0;left:0;right:0;z-index:5;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:flex;justify-content:space-between;align-items:center;font-weight:900;text-shadow:0 2px 6px #000}
 .maptop .d{font-size:20px}
 /* modal */
-.modal{position:absolute;inset:0;background:rgba(3,10,20,.7);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;animation:fade .2s}
+.modal{position:absolute;inset:0;z-index:20;background:rgba(3,10,20,.7);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;animation:fade .2s}
 @keyframes fade{from{opacity:0}}
 .panel{width:min(520px,100%);max-height:100%;overflow-y:auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#14324f,#0c2136);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:popm .3s cubic-bezier(.2,.9,.3,1.3);text-align:center}
 @keyframes popm{from{transform:scale(.85);opacity:0}}
@@ -152,3 +152,13 @@ canvas.wk{width:160px;height:110px}
   .btn{padding:10px 16px;min-width:108px}
   .modal{padding-bottom:8px}
 }
+
+/* easter star + GUD */
+.egstar{position:absolute;z-index:4;width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;transform:translate(-50%,-50%);cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.egstar span{display:block;font-size:18px;line-height:1;color:#fff6c8;text-shadow:0 0 6px rgba(255,230,120,.85),0 0 14px rgba(255,200,80,.45);animation:egtwinkle 2.4s ease-in-out infinite;pointer-events:none;opacity:.72}
+.egstar.on span{font-size:22px;opacity:1;color:#ffe14a;text-shadow:0 0 8px #ffe14a,0 0 18px #ff8ad8;animation:egtwinkle 0.9s ease-in-out infinite}
+@keyframes egtwinkle{0%,100%{transform:scale(.86) rotate(0deg);opacity:.5}40%{transform:scale(1.15) rotate(8deg);opacity:1}70%{transform:scale(.95) rotate(-4deg);opacity:.8}}
+#hGud{background:linear-gradient(90deg,#ffe14a,#ff8ad8,#7ae8ff,#ffe14a);background-size:200% 100%;animation:gudshift 1.6s linear infinite;color:#1a1200;border-color:#fff;letter-spacing:.5px}
+@keyframes gudshift{to{background-position:200% 0}}
+.gudpanel{overflow:hidden;position:relative;z-index:21;background:linear-gradient(180deg,#14324f,#0c2136)}
+.gudburst{font-size:52px;line-height:1;animation:egtwinkle .8s ease-in-out infinite;text-shadow:0 0 20px #ffe14a}
