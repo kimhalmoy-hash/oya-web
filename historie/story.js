@@ -5,7 +5,7 @@ const CFG = {
   main: 'Hovedentreprenøren',      // vi
   civil: 'Nordbetong',             // oppdiktet civil/betong-underleverandør
   project: 'Prosjektet',
-  version: '1.0.7'
+  version: '1.0.8'
 };
 
 const PEOPLE = {
@@ -252,14 +252,6 @@ async (G,P,T) => {
   ], 'Usikret stige = sperr av og meld. Ingen tester med egen kropp.');
   await G.meet('kvalitet'); await G.say('kvalitet','Og fra K-en i HMSK: dokumentasjonen på stigen mangler også. Kvalitet er sikkerhet på papir.');
   await G.meet('miljo'); await G.say('miljo','Og hvem kastet snusboksen i metallkonteineren? Jeg finner deg. ♻️');
-  await G.say('op_hms','Mens vi er i rørgata: vet du hva som faktisk går i rørene rundt oss? En kort anleggsquiz. Ingen karakter – bare kompetanse.');
-  if (G.mini.quiz) {
-    const r = await G.mini.quiz({story:true, n:5});
-    if (r == null) await G.say('op_hms','En annen gang. Poenget er å vite hva som er i systemet før du jobber inntil det.');
-    else if (r >= .8) await G.say('op_hms','Imponerende for første dag. Da vet du hvorfor vi ikke lener stiger mot prosessrør.');
-    else if (r >= .4) await G.say('op_hms','God start. De rørene bærer brønnstrøm, kondensat, MEG og mer – derfor er vernerunden viktig.');
-    else await G.say('op_hms','Ingen stress. Det er derfor vi går vernerunde, og derfor quizzen ligger i Arcade etterpå.');
-  }
 },
 // 6 – Gassalarm-øvelse
 async (G,P,T) => {
