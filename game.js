@@ -71,7 +71,7 @@ function players(done){
     await removePlayer(save.hsId); SFX.tap(); back();
   });
 }
-function gudOn(){ return false; }
+function gudOn(){ return !!(save&&save.gud); }
 function setGud(on){ const v=!!on; const ch=v!==!!(save&&save.gud); save.gud=v; if(v) save.seenGud=true; persist(); if(G&&G.p) G.p.gud=v; if(ch){ if(v) SFX.star(); else SFX.tap(); if(G&&!G.paused&&!G.done) music(true); updHud(); } }
 function gudPal(t){ const pal=['#ffe14a','#fff6b0','#ff8ad8','#7ae8ff','#ffffff','#ffd23f']; return pal[(t>>2)%pal.length]; }
 
@@ -547,7 +547,7 @@ function worldMap(tab){
     return `<button class="node ${lock?'lock':''} ${i===next?'next':''} ${l.boss?'boss':''}" data-i="${i}" style="left:${l.map[0]*100}%;top:${l.map[1]*100}%"><div class="dot">${lock?'🔒':l.boss?'👔':nPlat+1}</div><div class="lbl">${l.name}</div><div class="st">${'⭐'.repeat(lv.stars||0)}${'☆'.repeat(3-(lv.stars||0))}</div></button>`; }).join('');
   const tabs=`<div class="daystrip" id="daystrip">${Array.from({length:MD},(_,i)=>{ const d=i+1, op=dayOpen(d); return `<button type="button" class="dtab ${tab===d?'on':''} ${op?'':'dim'}" data-d="${d}">${op?'Dag '+d:'Dag '+d+' 🔒'}</button>`; }).join('')}</div>`;
   ui(`<div class="scr" style="background:#0b1b2c"><div class="map" style="background-image:url(${IMG(bg)});filter:blur(14px) brightness(.5);transform:scale(1.1)"></div>
-  <div style="position:absolute;left:${left}px;top:${top}px;width:${mw}px;height:${mh}px;background:url(${IMG(bg)}) center/100% 100%;border-radius:${mw<CW?16:0}px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><polyline points="${list.map(l=>l.map[0]*100+','+l.map[1]*100).join(' ')}" fill="none" stroke="#ffc94a" vector-effect="non-scaling-stroke" style="stroke-width:4px;stroke-dasharray:8 8;opacity:.85"/></svg>${nodes}</div>
+  <div style="position:absolute;left:${left}px;top:${top}px;width:${mw}px;height:${mh}px;background:url(${IMG(bg)}) center/100% 100%;border-radius:${mw<CW?16:0}px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><polyline points="${list.map(l=>l.map[0]*100+','+l.map[1]*100).join(' ')}" fill="none" stroke="#ffc94a" vector-effect="non-scaling-stroke" style="stroke-width:4px;stroke-dasharray:8 8;opacity:.85"/></svg>${nodes}<button type="button" id="egStar" class="egstar ${save.gud?'on':''}" style="left:16%;top:11%" aria-label="★"><span>★</span></button></div>
   <div class="maptop"><span class="d">Rotasjon · 14 + 21 fri</span><span>⭐ ${totalStars()}/${LEVELS.length*3} · 🏷️ ${save.tags}</span></div>
   ${tabs}
   <div class="mapbar"><div class="me"><img src="${IMG(tr.img)}" alt="">${tr.name}<small style="color:var(--muted)">&nbsp;${tr.fag}</small></div>
@@ -557,8 +557,16 @@ function worldMap(tab){
   document.querySelectorAll('.node[data-i]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(b.classList.contains('lock')){ SFX.bump(); floaterUI(b, open?'Fullfør banen før':'Fullfør dagen før'); return; } SFX.tap(); preLevel(i); });
   document.querySelectorAll('.helm button').forEach(b=>b.onclick=()=>{ const h=HELMETS[+b.dataset.h]; if(!helmOk(h)){ SFX.bump(); floaterUI(b,helmNeed(h)); return; } save.helmet=+b.dataset.h; persist(); SFX.tap(); worldMap(tab); });
   document.querySelectorAll('.dtab[data-d]').forEach(b=>b.onclick=()=>{ const d=+b.dataset.d; if(!dayOpen(d)){ SFX.bump(); return; } worldMap(d); });
-  on('#bUnlock',()=>{ save.unlockAll=true; persist(); SFX.star(); worldMap(tab); });
+  on('#egStar',()=>{ if(gudOn()){ setGud(false); worldMap(tab); return; } gudReveal(tab); });
   on('#bHome',title); on('#bTr',()=>tradeSelect(()=>worldMap(tab))); on('#bSnd',()=>{ save.sound=!save.sound; persist(); worldMap(tab); }); on('#bMus',()=>{ save.music=!save.music; persist(); if(musicGain) musicGain.gain.value=save.music?.22:0; worldMap(tab); }); on('#bCtl',()=>controlsHelp(()=>worldMap(tab)));
+}
+function gudReveal(tab){
+  setGud(true);
+  const box=document.createElement('div'); box.className='modal'; box.id='gudReveal';
+  box.innerHTML=`<div class="panel gudpanel"><div class="gudburst">★</div><h3>🌟 GUD-modus!</h3><div class="sub">Operatørdrakten er på – gul, blinkende, og alt er lov. Du tåler alt, hopper som en kjempe og knuser det som står i veien.</div><div class="row"><button class="btn" id="gudGo">Kjør! ▶</button></div></div>`;
+  $('#ui').appendChild(box);
+  const close=()=>{ box.remove(); worldMap(tab); };
+  on('#gudGo',close); box.addEventListener('click',e=>{ if(e.target===box) close(); });
 }
 function helmNeed(h){ return h.need==='stars'?`${h.n}: ${h.n2} stjerner`:`${h.n}: ${h.need} tagger`; }
 function floaterUI(el,txt){ const r=el.getBoundingClientRect(); const d=document.createElement('div'); d.className='ft'; d.textContent='🔒 '+txt; d.style.left=(r.left+r.width/2)+'px'; d.style.top=(r.top-10)+'px'; d.style.color='#ffc94a'; d.style.fontSize='14px'; $('#floaters').appendChild(d); setTimeout(()=>d.remove(),1250); }
@@ -596,17 +604,17 @@ function controlsHelp(done){
   $('#ui').appendChild(box); box.querySelector('#bOk').onclick=()=>{ SFX.tap(); close(); };
 }
 function togglePause(){ if(!G||G.done||REPLAY) return; if(G.paused){ const m=$('#pause'); if(m){ m.remove(); G.paused=false; navLevel(); } return; }
-  G.paused=true; const box=document.createElement('div'); box.className='modal'; box.id='pause'; box.innerHTML=`<div class="panel"><h3>Pause</h3><div class="sub">${G.L.name}</div><div class="row"><button class="btn" id="pRes">Fortsett ▶</button></div><div class="row"><button class="btn sec" id="pRe">↻ Start på nytt</button><button class="btn sec" id="pMap">${G.mode==='run'?'◀ Rekk bussen':'🗺 Kart'}</button><button class="btn sec" id="pHome">⌂ Hovedmeny</button></div><div class="row"><button class="btn sec" id="pSnd">${save.sound?'🔊 Lyd på':'🔇 Lyd av'}</button><button class="btn sec" id="pMus">${save.music?'🎵 Musikk på':'Musikk av'}</button><button class="btn sec" id="pCtl">❔ Kontroller</button></div></div>`;
+  G.paused=true; const box=document.createElement('div'); box.className='modal'; box.id='pause'; box.innerHTML=`<div class="panel"><h3>Pause</h3><div class="sub">${G.L.name}</div><div class="row"><button class="btn" id="pRes">Fortsett ▶</button></div><div class="row"><button class="btn sec" id="pRe">↻ Start på nytt</button><button class="btn sec" id="pMap">${G.mode==='run'?'◀ Rekk bussen':'🗺 Kart'}</button><button class="btn sec" id="pHome">⌂ Hovedmeny</button></div><div class="row"><button class="btn sec" id="pSnd">${save.sound?'🔊 Lyd på':'🔇 Lyd av'}</button><button class="btn sec" id="pMus">${save.music?'🎵 Musikk på':'Musikk av'}</button><button class="btn sec" id="pCtl">❔ Kontroller</button></div>${save.seenGud||gudOn()?`<div class="row"><button class="btn sec" id="pGud">${gudOn()?'🌟 Slå av GUD-modus':'🌟 GUD-modus'}</button></div>`:''}</div>`;
   $('#ui').appendChild(box);
   const resume=()=>{ box.remove(); G.paused=false; navLevel(); };
   NAV.set({compact:true, back:resume, backFree:true, home:title, confirm:G.mode==='run'?LEAVE_RUN:LEAVE_PLAT});
   on('#pRes',resume); on('#pHome',()=>NAV.ask(G.mode==='run'?LEAVE_RUN:LEAVE_PLAT,title)); on('#pRe',()=>{ const i=G.li, run=G.mode==='run'; box.remove(); run?startRun():startLevel(i); }); on('#pMap',()=>{ G&&G.mode==='run'?runIntro():worldMap(); });
   on('#pSnd',()=>{ save.sound=!save.sound; persist(); $('#pSnd').textContent=save.sound?'🔊 Lyd på':'🔇 Lyd av'; }); on('#pMus',()=>{ save.music=!save.music; persist(); if(musicGain) musicGain.gain.value=save.music?.22:0; if(save.music) music(true); $('#pMus').textContent=save.music?'🎵 Musikk på':'Musikk av'; });
   on('#pCtl',()=>{ box.remove(); navLevel(); controlsHelp(()=>{ G.paused=false; navLevel(); }); });
+  on('#pGud',()=>{ setGud(!gudOn()); box.remove(); music(true); G.paused=false; navLevel(); updHud(); });
 }
 $('#hPause').onclick=()=>{ SFX.tap(); togglePause(); };
 addEventListener('blur',()=>{ if(G&&!G.paused&&!G.done&&!REPLAY) togglePause(); });
-
 function showEnding(){
   stopGame(); TITLE=false; NAV.set({back:()=>worldMap(maxDay()), home:title});
   ui(`<div class="scr endscr" style="background:#0b1b2c"><div class="map" style="background-image:url(${IMG('lvl12_bg')});filter:blur(8px) brightness(.55);transform:scale(1.08)"></div>
@@ -652,7 +660,7 @@ function highscore(){
   const render=async (note)=>{
     const name=save.hsName||'';
     ui(`<div class="modal"><div class="panel hs-panel"><h3>🏆 Highscore</h3>
-    <div class="sub">Felles toppliste for nettsiden og appen. Hvert resultat vises med kallenavnet.</div>
+    <div class="sub">Felles toppliste for nettsiden og appen. Hvert resultat vises med kallenavnet. Bare rene runder teller – GUD-modus sendes ikke inn.</div>
     <div class="row" style="justify-content:flex-start;margin:6px 0"><button class="btn sec" id="hsSwitch">Bytt spiller</button><button class="btn sec" id="hsNew">Ny spiller</button></div>
     <label class="hslabel">Kallenavn <input id="hsName" maxlength="${(window.OyaHS&&OyaHS.NAME_MAX)||16}" value="${String(name).replace(/"/g,'&quot;')}" placeholder="Ditt navn"></label>
     <div class="row"><button class="btn" id="hsSave">Lagre og send ▶</button><button class="btn sec" id="hsDel">Slett min score</button></div>
