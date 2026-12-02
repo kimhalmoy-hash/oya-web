@@ -232,7 +232,7 @@ function title(){
   ${has?`<button class="big" id="bCont">Fortsett – ${TRADES[store.progress.trade].fag}</button><button class="big alt" id="bNew">Ny dag</button>`:`<button class="big" id="bNew">Start dagen</button>`}
   <button class="big alt" id="bAlb" style="margin-top:14px">👥 Folk på øya (${store.met.length}/${Object.keys(PEOPLE).length})</button>
   <button class="big alt" id="bMenu" style="margin-top:8px">◀ Hovedmeny</button>
-  <p class="small">Versjon ${CFG.version} · Alle personer og firma er oppdiktet · Uoffisielt, ikke et Aibel-produkt · Laget av HENDTAS</p></div>`;
+  <p class="small">Versjon ${CFG.version} · Alle personer og firma er oppdiktet · Uoffisielt spill · Laget av HENDTAS</p></div>`;
   $('#bMenu').onclick=()=>{ location.href='../index.html'; };
   $('#bNew').onclick=()=>{ sfx.tap(); pickTrade(); };
   if(has) $('#bCont').onclick=()=>{ sfx.tap(); P=store.progress; start(P.scene); };
