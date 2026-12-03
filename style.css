@@ -140,7 +140,7 @@ canvas.wk{width:160px;height:110px}
 .dtab{padding:6px 12px;border-radius:12px;font-weight:900;font-size:15px;background:rgba(10,24,40,.82);border:1px solid rgba(255,255,255,.2);color:#fff}
 .dtab.on{background:#ff8a3d;color:#0b1f33;border-color:#ffc94a}
 .dtab.dim{opacity:.75}
-#bUnlock{border-color:#ffc94a;color:#ffc94a}
+
 
 @media (orientation:landscape) and (max-height:500px){
   .panel{padding:10px 16px}

@@ -168,11 +168,12 @@ G.mini.kran = ()=> (window.OyaKran?OyaKran.run({}):Promise.resolve(1)).then(r=>{
 G.mini.trommel = ()=> (window.OyaTrommel?OyaTrommel.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 G.mini.radio = ()=> (window.OyaRadio?OyaRadio.run({trade:P&&P.trade}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 G.mini.rein = ()=> (window.OyaRein?OyaRein.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
+G.mini.milliard = ()=> (window.OyaMilliard?OyaMilliard.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 G.mini.sluse = ()=> (window.OyaSluse?OyaSluse.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 
 /* ---------- arcade ---------- */
 const QS=new URLSearchParams(location.search);
-const ARCADE=QS.has('arcade')||QS.has('belt')||QS.has('bord')||QS.has('maake')||QS.has('hjelm')||QS.has('kran')||QS.has('trommel')||QS.has('radio')||QS.has('rein')||QS.has('sluse');
+const ARCADE=QS.has('arcade')||QS.has('belt')||QS.has('bord')||QS.has('maake')||QS.has('hjelm')||QS.has('kran')||QS.has('trommel')||QS.has('radio')||QS.has('rein')||QS.has('sluse')||QS.has('milliard');
 let AUTO_BELT=QS.has('belt');
 let AUTO_BORD=QS.has('bord');
 let AUTO_MAAKE=QS.has('maake');
@@ -182,7 +183,9 @@ let AUTO_TROMMEL=QS.has('trommel');
 let AUTO_RADIO=QS.has('radio');
 let AUTO_REIN=QS.has('rein');
 let AUTO_SLUSE=QS.has('sluse');
+let AUTO_MILL=QS.has('milliard');
 const ARC=[
+  {id:'milliard',e:'🚨',n:'Velkommen til Milliardklubben (NY)',d:'Åtte korte oppdrag på anlegget: stopp sveisingen, ikke skjær i habitatet og hold sjefen unna den røde knappen – ellers tripper alt.',run:()=>window.OyaMilliard?OyaMilliard.run({}):Promise.resolve(null)},
   {id:'hjelm',e:'⛑️',n:'Hjelm i vinden (NY)',d:'Vindkastene på kaia prøver å rive av deg hjelmen. Sveip mot hvert kast i takt.',run:()=>window.OyaHjelm?OyaHjelm.run({trade:P&&P.trade}):Promise.resolve(null)},
   {id:'kran',e:'🏗️',n:'Kran i kuling (NY)',d:'Sett en modul på plass mens vinden svinger lasta. Hold for å fire, vipp eller dra mot svaien.',run:()=>window.OyaKran?OyaKran.run({}):Promise.resolve(null)},
   {id:'trommel',e:'🛞',n:'Kabeltrommelen (NY)',d:'Trill den tunge trommelen ned rørgata uten å treffe sperringene.',run:()=>window.OyaTrommel?OyaTrommel.run({}):Promise.resolve(null)},
@@ -220,6 +223,7 @@ function arcade(){
   if(AUTO_TROMMEL){ AUTO_TROMMEL=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='trommel')]; c&&c.onclick(); }
   if(AUTO_RADIO){ AUTO_RADIO=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='radio')]; c&&c.onclick(); }
   if(AUTO_REIN){ AUTO_REIN=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='rein')]; c&&c.onclick(); }
+  if(AUTO_MILL){ AUTO_MILL=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='milliard')]; c&&c.onclick(); }
   if(AUTO_SLUSE){ AUTO_SLUSE=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='sluse')]; c&&c.onclick(); }
 }
 /* ---------- screens ---------- */
