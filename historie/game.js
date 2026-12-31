@@ -169,11 +169,12 @@ G.mini.trommel = ()=> (window.OyaTrommel?OyaTrommel.run({}):Promise.resolve(1)).
 G.mini.radio = ()=> (window.OyaRadio?OyaRadio.run({trade:P&&P.trade}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 G.mini.rein = ()=> (window.OyaRein?OyaRein.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 G.mini.milliard = ()=> (window.OyaMilliard?OyaMilliard.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
+G.mini.flare = ()=> (window.OyaFlare?OyaFlare.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 G.mini.sluse = ()=> (window.OyaSluse?OyaSluse.run({}):Promise.resolve(1)).then(r=>{ navBase(); return r; });
 
 /* ---------- arcade ---------- */
 const QS=new URLSearchParams(location.search);
-const ARCADE=QS.has('arcade')||QS.has('belt')||QS.has('bord')||QS.has('maake')||QS.has('hjelm')||QS.has('kran')||QS.has('trommel')||QS.has('radio')||QS.has('rein')||QS.has('sluse')||QS.has('milliard');
+const ARCADE=QS.has('arcade')||QS.has('belt')||QS.has('bord')||QS.has('maake')||QS.has('hjelm')||QS.has('kran')||QS.has('trommel')||QS.has('radio')||QS.has('rein')||QS.has('sluse')||QS.has('milliard')||QS.has('flare');
 let AUTO_BELT=QS.has('belt');
 let AUTO_BORD=QS.has('bord');
 let AUTO_MAAKE=QS.has('maake');
@@ -184,14 +185,16 @@ let AUTO_RADIO=QS.has('radio');
 let AUTO_REIN=QS.has('rein');
 let AUTO_SLUSE=QS.has('sluse');
 let AUTO_MILL=QS.has('milliard');
+let AUTO_FLARE=QS.has('flare');
 const ARC=[
-  {id:'milliard',e:'🚨',n:'Velkommen til Milliardklubben (NY)',d:'Åtte korte oppdrag på anlegget: stopp sveisingen, ikke skjær i habitatet og hold sjefen unna den røde knappen – ellers tripper alt.',run:()=>window.OyaMilliard?OyaMilliard.run({}):Promise.resolve(null)},
-  {id:'hjelm',e:'⛑️',n:'Hjelm i vinden (NY)',d:'Vindkastene på kaia prøver å rive av deg hjelmen. Sveip mot hvert kast i takt.',run:()=>window.OyaHjelm?OyaHjelm.run({trade:P&&P.trade}):Promise.resolve(null)},
-  {id:'kran',e:'🏗️',n:'Kran i kuling (NY)',d:'Sett en modul på plass mens vinden svinger lasta. Hold for å fire, vipp eller dra mot svaien.',run:()=>window.OyaKran?OyaKran.run({}):Promise.resolve(null)},
-  {id:'trommel',e:'🛞',n:'Kabeltrommelen (NY)',d:'Trill den tunge trommelen ned rørgata uten å treffe sperringene.',run:()=>window.OyaTrommel?OyaTrommel.run({}):Promise.resolve(null)},
-  {id:'radio',e:'📻',n:'Radiostøyen (NY)',d:'Formannen roper i et kor av radioer. Trykk på linja som faktisk er til deg.',run:()=>window.OyaRadio?OyaRadio.run({trade:P&&P.trade}):Promise.resolve(null)},
-  {id:'rein',e:'🦌',n:'Reinsdyr på veien (NY)',d:'En rein stenger veien. Lokk den bort med Kvikk Lunsj og smett forbi.',run:()=>window.OyaRein?OyaRein.run({}):Promise.resolve(null)},
-  {id:'sluse',e:'🪪',n:'Slusa (NY)',d:'Gjennom porten med kort, hansker og 17 lommer – før køen bak deg begynner å bjeffe.',run:()=>window.OyaSluse?OyaSluse.run({}):Promise.resolve(null)},
+  {id:'flare',e:'🎆',n:'Nyttårsfakkelen (NY)',d:'Nyttårsaften: klatre opp i flaren med installasjonslederen, hold deg fast i vindkastene og tenn fyrverkeriet på toppen.',run:()=>window.OyaFlare?OyaFlare.run({}):Promise.resolve(null)},
+  {id:'milliard',e:'🚨',n:'Velkommen til Milliardklubben',d:'Åtte korte oppdrag på anlegget: stopp sveisingen, ikke skjær i habitatet og hold sjefen unna den røde knappen – ellers tripper alt.',run:()=>window.OyaMilliard?OyaMilliard.run({}):Promise.resolve(null)},
+  {id:'hjelm',e:'⛑️',n:'Hjelm i vinden',d:'Vindkastene på kaia prøver å rive av deg hjelmen. Sveip mot hvert kast i takt.',run:()=>window.OyaHjelm?OyaHjelm.run({trade:P&&P.trade}):Promise.resolve(null)},
+  {id:'kran',e:'🏗️',n:'Kran i kuling',d:'Sett en modul på plass mens vinden svinger lasta. Hold for å fire, vipp eller dra mot svaien.',run:()=>window.OyaKran?OyaKran.run({}):Promise.resolve(null)},
+  {id:'trommel',e:'🛞',n:'Kabeltrommelen',d:'Trill den tunge trommelen ned rørgata uten å treffe sperringene.',run:()=>window.OyaTrommel?OyaTrommel.run({}):Promise.resolve(null)},
+  {id:'radio',e:'📻',n:'Radiostøyen',d:'Formannen roper i et kor av radioer. Trykk på linja som faktisk er til deg.',run:()=>window.OyaRadio?OyaRadio.run({trade:P&&P.trade}):Promise.resolve(null)},
+  {id:'rein',e:'🦌',n:'Reinsdyr på veien',d:'En rein stenger veien. Lokk den bort med Kvikk Lunsj og smett forbi.',run:()=>window.OyaRein?OyaRein.run({}):Promise.resolve(null)},
+  {id:'sluse',e:'🪪',n:'Slusa',d:'Gjennom porten med kort, hansker og 17 lommer – før køen bak deg begynner å bjeffe.',run:()=>window.OyaSluse?OyaSluse.run({}):Promise.resolve(null)},
   {id:'maake',e:'🐦',n:'Pass på lompa!',d:'Dra, løp og sving matboksen – måkene stuper etter lompa på vei til kantina.',run:()=>window.OyaMaake?OyaMaake.run({}):Promise.resolve(null)},
   {id:'bord',e:'🚌',n:'Først om bord!',d:'Den evig lange bussekøen: snik og dytt deg fram – uten å bli tatt.',run:()=>window.OyaBord?OyaBord.run({trade:P&&P.trade}):Promise.resolve(null)},
   {id:'belt',e:'🔒',n:'Setebeltet!',d:'Bussen hjem: slapp av – men ikke bli tatt av HVO uten belte.',run:()=>window.OyaBelt?OyaBelt.run({}):Promise.resolve(null)},
@@ -224,6 +227,7 @@ function arcade(){
   if(AUTO_RADIO){ AUTO_RADIO=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='radio')]; c&&c.onclick(); }
   if(AUTO_REIN){ AUTO_REIN=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='rein')]; c&&c.onclick(); }
   if(AUTO_MILL){ AUTO_MILL=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='milliard')]; c&&c.onclick(); }
+  if(AUTO_FLARE){ AUTO_FLARE=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='flare')]; c&&c.onclick(); }
   if(AUTO_SLUSE){ AUTO_SLUSE=false; const c=[...$('#cards').children][ARC.findIndex(a=>a.id==='sluse')]; c&&c.onclick(); }
 }
 /* ---------- screens ---------- */

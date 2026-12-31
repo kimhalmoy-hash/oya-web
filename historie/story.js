@@ -5,7 +5,7 @@ const CFG = {
   main: 'Hovedentreprenøren',      // vi
   civil: 'Nordbetong',             // oppdiktet civil/betong-underleverandør
   project: 'Prosjektet',
-  version: '1.0.16'
+  version: '1.0.17'
 };
 
 const PEOPLE = {
